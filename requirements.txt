@@ -1,0 +1,24 @@
+# PayPT Requirements
+# Python 3.10+ required
+
+# Core OCR and Image Processing
+pytesseract==0.3.13
+Pillow==10.2.0
+
+# PDF Processing
+pdf2image==1.17.0
+pypdfium2==4.26.0
+
+# GUI Drag & Drop (optional but recommended)
+tkinterdnd2==0.4.2
+
+# Image Enhancement (optional)
+opencv-python==4.9.0.80
+
+# Development Dependencies (optional)
+# Install with: pip install -r requirements-dev.txt
+
+# Notes:
+# - tkinter is included with Python (no separate install needed)
+# - Tesseract OCR must be installed separately (see README.md)
+# - pypdfium2 is a fallback for pdf2image

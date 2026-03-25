@@ -50,6 +50,10 @@ receipts/
 # OS
 .DS_Store
 Thumbs.db
+nul
+
+# Claude Code internals
+.claude/
 
 # Tesseract binaries (if bundled)
 tesseract/
@@ -58,3 +62,4 @@ tesseract/
 *.spec
 build/
 dist/
+*.env.figma

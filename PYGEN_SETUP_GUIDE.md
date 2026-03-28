@@ -62,7 +62,7 @@ https://www.figma.com/file/TaRt77UkB2zS7kcqwiHlZK/Untitled
 
 3. **Choose output folder:**
    ```
-   C:\SPB_Data\git\aesybite-paypt\pygen_output
+   C:\SPB_Data\git\paypt\pygen_output
    ```
 
 4. **Click "Generate"**
@@ -229,7 +229,7 @@ if __name__ == '__main__':
 
 1. **Run the integrated GUI:**
    ```bash
-   cd C:\SPB_Data\git\aesybite-paypt
+   cd C:\SPB_Data\git\paypt
    python src\gui\pygen_main.py
    ```
 
@@ -315,7 +315,7 @@ Update `widget_mapping.py`:
 After completion, you should have:
 
 ```
-aesybite-paypt/
+paypt/
 ├── src/
 │   └── gui/
 │       ├── pygen_bridge.py      ✅ Integration bridge (created)

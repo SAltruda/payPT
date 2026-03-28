@@ -523,7 +523,7 @@ dist/PayPT.exe
 ## File Structure After Implementation
 
 ```
-aesybite-paypt/
+paypt/
 ├── main.py                    # PyWebView launcher
 ├── src/
 │   ├── api/

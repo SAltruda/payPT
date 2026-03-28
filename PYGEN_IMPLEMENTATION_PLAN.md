@@ -71,7 +71,7 @@ For macOS:
 1. Open PyGen application
 2. Enter your Figma file URL
 3. Paste your Figma API token
-4. Choose output folder: `C:\SPB_Data\git\aesybite-paypt\pygen_output\`
+4. Choose output folder: `C:\SPB_Data\git\paypt\pygen_output\`
 5. Click "Generate"
 6. Wait for code generation to complete
 

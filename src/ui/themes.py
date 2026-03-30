@@ -175,6 +175,25 @@ class ThemeManager:
         background-color: #f0f0f0;
         border-top: 1px solid #ddd;
     }
+
+    /* Sidebar Navigation */
+    QWidget#sidebar {
+        background-color: #f8f8f8;
+        border-right: 1px solid #ddd;
+    }
+
+    QWidget#sidebar QPushButton {
+        border: none;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 12px;
+    }
+
+    /* Receipt Viewer */
+    QWidget#receiptViewer {
+        background-color: #ffffff;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
     """
 
     DARK_THEME = """
@@ -388,6 +407,25 @@ class ThemeManager:
 
     QDialog {
         background-color: #1e1e1e;
+    }
+
+    /* Sidebar Navigation */
+    QWidget#sidebar {
+        background-color: #252525;
+        border-right: 1px solid #444;
+    }
+
+    QWidget#sidebar QPushButton {
+        border: none;
+        border-bottom: 1px solid #333;
+        font-size: 12px;
+    }
+
+    /* Receipt Viewer */
+    QWidget#receiptViewer {
+        background-color: #1e1e1e;
+        border: 1px solid #444;
+        border-radius: 4px;
     }
     """
 

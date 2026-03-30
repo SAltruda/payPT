@@ -4,17 +4,20 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QApplication,
+    QHBoxLayout,
     QMainWindow,
-    QSplitter,
+    QStackedWidget,
     QStatusBar,
     QWidget,
 )
 
 from src.config.config_manager import ConfigManager
+from src.models.expense import Expense
 from src.ocr.engine import OCREngine
 from src.storage.storage_manager import StorageManager
-from src.ui.expense_form import ExpenseForm
 from src.ui.history_table import HistoryTable
+from src.ui.new_expense_view import NewExpenseView
+from src.ui.sidebar import SidebarWidget
 from src.ui.themes import ThemeManager
 
 
@@ -50,22 +53,36 @@ class MainWindow(QMainWindow):
         self._dark_mode_action.triggered.connect(self._toggle_dark_mode)
         view_menu.addAction(self._dark_mode_action)
 
-        # Central splitter
-        splitter = QSplitter(Qt.Orientation.Horizontal)
+        # Create central widget with horizontal layout
+        central = QWidget()
+        main_layout = QHBoxLayout(central)
+        main_layout.setSpacing(0)
+        main_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Left panel: Expense form
-        self._expense_form = ExpenseForm(self.storage, self.ocr_engine)
-        self._expense_form.expense_saved.connect(self._on_expense_saved)
+        # Sidebar (left, fixed width)
+        self._sidebar = SidebarWidget()
+        self._sidebar.view_changed.connect(self._on_view_changed)
+        main_layout.addWidget(self._sidebar)
 
-        # Right panel: History table
+        # Stacked widget for views (right, expanding)
+        self._stacked_widget = QStackedWidget()
+
+        # Create views
+        self._new_expense_view = NewExpenseView(self.storage, self.ocr_engine)
+        self._new_expense_view.expense_saved.connect(self._on_expense_saved)
+
         self._history_table = HistoryTable(self.storage)
-        self._history_table.edit_requested.connect(self._expense_form.load_expense)
+        self._history_table.edit_requested.connect(self._on_edit_requested)
 
-        splitter.addWidget(self._expense_form)
-        splitter.addWidget(self._history_table)
-        splitter.setSizes([400, 600])
+        # Add to stack
+        self._stacked_widget.addWidget(self._new_expense_view)  # index 0
+        self._stacked_widget.addWidget(self._history_table)      # index 1
 
-        self.setCentralWidget(splitter)
+        main_layout.addWidget(self._stacked_widget, 1)  # stretch
+        self.setCentralWidget(central)
+
+        # Set default view
+        self._sidebar.select_view("new_expense")
 
         # Status bar
         self.setStatusBar(QStatusBar())
@@ -93,6 +110,27 @@ class MainWindow(QMainWindow):
             "Dark mode enabled" if checked else "Light mode enabled",
             2000
         )
+
+    def _on_view_changed(self, view_name: str) -> None:
+        """Handle sidebar navigation.
+
+        Args:
+            view_name: "new_expense" or "history"
+        """
+        if view_name == "new_expense":
+            self._stacked_widget.setCurrentWidget(self._new_expense_view)
+        elif view_name == "history":
+            self._stacked_widget.setCurrentWidget(self._history_table)
+
+    def _on_edit_requested(self, expense: Expense) -> None:
+        """Handle edit from history: switch view and load expense.
+
+        Args:
+            expense: Expense to edit
+        """
+        self._sidebar.select_view("new_expense")
+        self._new_expense_view.load_expense(expense)
+        self.statusBar().showMessage(f"Editing: {expense.vendor}", 3000)
 
     def _on_expense_saved(self) -> None:
         """Handle expense saved signal — refresh history and update status."""

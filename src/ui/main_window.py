@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
+    QApplication,
     QMainWindow,
     QSplitter,
     QStatusBar,
@@ -13,6 +15,7 @@ from src.ocr.engine import OCREngine
 from src.storage.storage_manager import StorageManager
 from src.ui.expense_form import ExpenseForm
 from src.ui.history_table import HistoryTable
+from src.ui.themes import ThemeManager
 
 
 class MainWindow(QMainWindow):
@@ -36,6 +39,17 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("PayPT v1.0.0 — Expense Tracker")
         self.setMinimumSize(1000, 600)
 
+        # Menu bar
+        menubar = self.menuBar()
+        view_menu = menubar.addMenu("&View")
+
+        # Dark mode toggle action
+        self._dark_mode_action = QAction("🌙 Dark Mode", self)
+        self._dark_mode_action.setCheckable(True)
+        self._dark_mode_action.setChecked(self.config.get_dark_mode())
+        self._dark_mode_action.triggered.connect(self._toggle_dark_mode)
+        view_menu.addAction(self._dark_mode_action)
+
         # Central splitter
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
@@ -57,17 +71,28 @@ class MainWindow(QMainWindow):
         self.setStatusBar(QStatusBar())
         self.statusBar().showMessage("Ready")
 
-        # Basic stylesheet
-        self.setStyleSheet("""
-            QGroupBox { font-weight: bold; margin-top: 8px; }
-            QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }
-            QPushButton { min-height: 28px; }
-            QTableWidget { gridline-color: #ddd; }
-            QTableWidget::item { padding: 4px; }
-        """)
+        # Apply theme based on saved preference
+        self._apply_theme()
 
         # Load expenses on startup
         self._history_table.refresh()
+
+    def _apply_theme(self) -> None:
+        """Apply the current theme based on config."""
+        dark_mode = self.config.get_dark_mode()
+        app = QApplication.instance()
+        if app:
+            ThemeManager.apply_theme(app, dark_mode)
+        self._dark_mode_action.setChecked(dark_mode)
+
+    def _toggle_dark_mode(self, checked: bool) -> None:
+        """Toggle between light and dark themes."""
+        self.config.set_dark_mode(checked)
+        self._apply_theme()
+        self.statusBar().showMessage(
+            "Dark mode enabled" if checked else "Light mode enabled",
+            2000
+        )
 
     def _on_expense_saved(self) -> None:
         """Handle expense saved signal — refresh history and update status."""

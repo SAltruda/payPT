@@ -33,19 +33,28 @@ class ConfigManager:
 
     def load(self) -> dict:
         if not self._config_path.exists():
-            return {"dropbox_path": "", "version": APP_VERSION}
+            return {"dropbox_path": "", "dark_mode": False, "version": APP_VERSION}
         try:
             with open(self._config_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             logger.info("Config loaded from %s", self._config_path)
+            # Ensure dark_mode key exists for backward compatibility
+            if "dark_mode" not in data:
+                data["dark_mode"] = False
             return data
         except (json.JSONDecodeError, OSError) as e:
             logger.error("Failed to load config: %s", e)
-            return {"dropbox_path": "", "version": APP_VERSION}
+            return {"dropbox_path": "", "dark_mode": False, "version": APP_VERSION}
 
-    def save(self, dropbox_path: str) -> None:
+    def save(self, dropbox_path: str, dark_mode: bool | None = None) -> None:
         self._config_dir.mkdir(parents=True, exist_ok=True)
-        data = {"dropbox_path": str(dropbox_path), "version": APP_VERSION}
+        # Load existing config to preserve dark_mode if not specified
+        existing = self.load() if self._config_path.exists() else {}
+        data = {
+            "dropbox_path": str(dropbox_path),
+            "dark_mode": dark_mode if dark_mode is not None else existing.get("dark_mode", False),
+            "version": APP_VERSION
+        }
         with open(self._config_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         logger.info("Config saved to %s", self._config_path)
@@ -64,3 +73,15 @@ class ConfigManager:
         self.get_data_dir().mkdir(parents=True, exist_ok=True)
         self.get_receipts_dir().mkdir(parents=True, exist_ok=True)
         logger.info("Ensured data/ and receipts/ directories exist")
+
+    def get_dark_mode(self) -> bool:
+        """Get dark mode preference."""
+        config = self.load()
+        return config.get("dark_mode", False)
+
+    def set_dark_mode(self, enabled: bool) -> None:
+        """Set dark mode preference."""
+        config = self.load()
+        config["dark_mode"] = enabled
+        dropbox_path = config.get("dropbox_path", "")
+        self.save(dropbox_path, enabled)

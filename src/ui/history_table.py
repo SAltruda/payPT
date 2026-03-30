@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
 from src.models.expense import Expense
 from src.storage.storage_manager import StorageManager
 from src.ui.dialogs import show_delete_confirmation, show_error_dialog
+from src.ui.summary_dialog import SummaryDialog
 
 logger = logging.getLogger(__name__)
 
@@ -171,6 +172,11 @@ class HistoryTable(QWidget):
         export_btn.clicked.connect(self._show_export_menu)
         button_layout.addWidget(export_btn)
         self._export_btn = export_btn
+
+        summary_btn = QPushButton("Summary Report")
+        summary_btn.setToolTip("View expense summaries and statistics")
+        summary_btn.clicked.connect(self._show_summary_dialog)
+        button_layout.addWidget(summary_btn)
 
         button_layout.addStretch()
         filter_grid.addLayout(button_layout, 5, 0, 1, 4)
@@ -566,6 +572,17 @@ class HistoryTable(QWidget):
         except Exception as e:
             logger.error("Excel export failed: %s", e)
             show_error_dialog(self, "Export Error", f"Failed to export to Excel:\n{e}")
+
+    # --- Summary ---
+
+    def _show_summary_dialog(self) -> None:
+        """Show expense summary dialog."""
+        if not self._expenses:
+            show_error_dialog(self, "No Data", "No expenses to summarize.")
+            return
+
+        dialog = SummaryDialog(self._expenses, self)
+        dialog.exec()
 
     # --- Actions ---
 

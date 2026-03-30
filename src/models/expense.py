@@ -36,6 +36,7 @@ class Expense:
     vendor: str = ""
     description: str = ""
     payment_method: PaymentMethod = PaymentMethod.COMPANY_CREDIT_CARD
+    category: str = ""
     receipt_filename: str = ""
     json_filename: str = ""
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
@@ -51,6 +52,7 @@ class Expense:
             "vendor": self.vendor,
             "description": self.description,
             "payment_method": self.payment_method.value,
+            "category": self.category,
             "receipt_filename": self.receipt_filename,
             "json_filename": self.json_filename,
             "created_at": self.created_at,
@@ -68,6 +70,7 @@ class Expense:
             vendor=data["vendor"],
             description=data["description"],
             payment_method=PaymentMethod(data["payment_method"]),
+            category=data.get("category", ""),  # Backward compatible
             receipt_filename=data["receipt_filename"],
             json_filename=data.get("json_filename", ""),
             created_at=data["created_at"],

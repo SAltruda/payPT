@@ -112,12 +112,18 @@ class HistoryTable(QWidget):
         self._amount_max.textChanged.connect(self._on_filter_changed)
         filter_grid.addWidget(self._amount_max, 2, 3)
 
-        # Row 3: Payment Method
+        # Row 3: Payment Method and Category
         filter_grid.addWidget(QLabel("Payment Method:"), 3, 0)
         self._payment_filter = QComboBox()
         self._payment_filter.addItem("All Payment Methods", "")
         self._payment_filter.currentIndexChanged.connect(self._on_filter_changed)
         filter_grid.addWidget(self._payment_filter, 3, 1)
+
+        filter_grid.addWidget(QLabel("Category:"), 3, 2)
+        self._category_filter = QComboBox()
+        self._category_filter.addItem("All Categories", "")
+        self._category_filter.currentIndexChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._category_filter, 3, 3)
 
         # Row 4: Date Range
         date_layout = QHBoxLayout()
@@ -174,9 +180,9 @@ class HistoryTable(QWidget):
 
         # --- Table ---
         self._table = QTableWidget()
-        self._table.setColumnCount(8)
+        self._table.setColumnCount(9)
         self._table.setHorizontalHeaderLabels(
-            ["Date", "Payer", "Vendor", "Amount", "Currency", "Description", "Payment", "Actions"]
+            ["Date", "Payer", "Vendor", "Amount", "Currency", "Category", "Description", "Payment", "Actions"]
         )
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -190,9 +196,10 @@ class HistoryTable(QWidget):
         header.resizeSection(2, 150)   # Vendor
         header.resizeSection(3, 80)    # Amount
         header.resizeSection(4, 60)    # Currency
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)  # Description
-        header.resizeSection(6, 140)   # Payment
-        header.resizeSection(7, 120)   # Actions
+        header.resizeSection(5, 150)   # Category
+        header.setSectionResizeMode(6, QHeaderView.ResizeMode.Stretch)  # Description
+        header.resizeSection(7, 140)   # Payment
+        header.resizeSection(8, 120)   # Actions
 
         layout.addWidget(self._table)
 
@@ -227,6 +234,7 @@ class HistoryTable(QWidget):
         self._amount_max.clear()
         self._currency_filter.setCurrentIndex(0)
         self._payment_filter.setCurrentIndex(0)
+        self._category_filter.setCurrentIndex(0)
         self._from_check.setChecked(False)
         self._to_check.setChecked(False)
         self._display_expenses()
@@ -244,6 +252,7 @@ class HistoryTable(QWidget):
                 or global_text in e.vendor.lower()
                 or global_text in e.description.lower()
                 or global_text in e.currency.lower()
+                or global_text in e.category.lower()
                 or global_text in e.payment_method.value.lower()
                 or global_text in str(e.amount)
                 or global_text in e.transaction_date
@@ -273,6 +282,11 @@ class HistoryTable(QWidget):
         payment = self._payment_filter.currentData()
         if payment:
             result = [e for e in result if e.payment_method.value == payment]
+
+        # Category filter
+        category = self._category_filter.currentData()
+        if category:
+            result = [e for e in result if e.category == category]
 
         # Amount range filter
         min_text = self._amount_min.text().strip()
@@ -350,6 +364,19 @@ class HistoryTable(QWidget):
             if index >= 0:
                 self._payment_filter.setCurrentIndex(index)
 
+        # Category dropdown
+        categories = sorted(set(e.category for e in self._expenses if e.category))
+        current_category = self._category_filter.currentData()
+        self._category_filter.clear()
+        self._category_filter.addItem("All Categories", "")
+        for category in categories:
+            self._category_filter.addItem(category, category)
+        # Restore previous selection if it still exists
+        if current_category:
+            index = self._category_filter.findData(current_category)
+            if index >= 0:
+                self._category_filter.setCurrentIndex(index)
+
     def _display_expenses(self) -> None:
         """Display filtered expenses in the table."""
         filtered = self._apply_filters(self._expenses)
@@ -378,8 +405,9 @@ class HistoryTable(QWidget):
             self._table.setItem(row, 3, amount_item)
 
             self._table.setItem(row, 4, QTableWidgetItem(expense.currency))
-            self._table.setItem(row, 5, QTableWidgetItem(expense.description))
-            self._table.setItem(row, 6, QTableWidgetItem(expense.payment_method.value))
+            self._table.setItem(row, 5, QTableWidgetItem(expense.category))
+            self._table.setItem(row, 6, QTableWidgetItem(expense.description))
+            self._table.setItem(row, 7, QTableWidgetItem(expense.payment_method.value))
 
             # Action buttons
             action_widget = QWidget()
@@ -396,7 +424,7 @@ class HistoryTable(QWidget):
             delete_btn.clicked.connect(lambda checked, e=expense: self._on_delete_clicked(e))
             action_layout.addWidget(delete_btn)
 
-            self._table.setCellWidget(row, 7, action_widget)
+            self._table.setCellWidget(row, 8, action_widget)
 
     # --- Export ---
 
@@ -426,6 +454,7 @@ class HistoryTable(QWidget):
                 "Vendor": expense.vendor,
                 "Amount": float(expense.amount),
                 "Currency": expense.currency,
+                "Category": expense.category,
                 "Description": expense.description,
                 "Payment Method": expense.payment_method.value,
                 "Receipt File": expense.receipt_filename,

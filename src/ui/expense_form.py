@@ -17,12 +17,13 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
     QFileDialog,
 )
 from PyQt6.QtCore import QDate, QUrl
-from PyQt6.QtGui import QDragEnterEvent, QDropEvent
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QPixmap
 
 from src.models.expense import Expense, OCRResult, PaymentMethod
 from src.ocr.engine import OCREngine
@@ -106,6 +107,31 @@ class ExpenseForm(QWidget):
         self._progress_bar = QProgressBar()
         self._progress_bar.setVisible(False)
         upload_layout.addWidget(self._progress_bar)
+
+        # Receipt Preview
+        preview_label = QLabel("Preview:")
+        preview_label.setVisible(False)
+        upload_layout.addWidget(preview_label)
+        self._preview_label = preview_label
+
+        self._preview_image = QLabel()
+        self._preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._preview_image.setStyleSheet(
+            "QLabel { border: 1px solid #ddd; border-radius: 4px; "
+            "padding: 4px; background: white; }"
+        )
+        self._preview_image.setMinimumHeight(200)
+        self._preview_image.setMaximumHeight(300)
+        self._preview_image.setScaledContents(False)
+        self._preview_image.setVisible(False)
+
+        # Wrap preview in scroll area for large images
+        scroll_area = QScrollArea()
+        scroll_area.setWidget(self._preview_image)
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setVisible(False)
+        upload_layout.addWidget(scroll_area)
+        self._preview_scroll = scroll_area
 
         layout.addWidget(upload_group)
 
@@ -215,6 +241,53 @@ class ExpenseForm(QWidget):
     def _is_valid_receipt(path: str) -> bool:
         return Path(path).suffix.lower() in (".pdf", ".jpg", ".jpeg", ".png")
 
+    def _update_preview(self, path: Path) -> None:
+        """Load and display receipt preview image."""
+        try:
+            pixmap = None
+
+            if path.suffix.lower() == ".pdf":
+                # Convert PDF first page to image
+                import fitz  # PyMuPDF
+                doc = fitz.open(path)
+                if doc.page_count > 0:
+                    page = doc[0]
+                    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))  # 2x zoom for better quality
+                    # Convert PyMuPDF pixmap to QPixmap
+                    img_data = pix.tobytes("ppm")
+                    qpixmap = QPixmap()
+                    qpixmap.loadFromData(img_data)
+                    pixmap = qpixmap
+                doc.close()
+            else:
+                # Load image file directly
+                pixmap = QPixmap(str(path))
+
+            if pixmap and not pixmap.isNull():
+                # Scale to fit preview area while maintaining aspect ratio
+                scaled_pixmap = pixmap.scaled(
+                    400, 300,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                self._preview_image.setPixmap(scaled_pixmap)
+                self._preview_label.setVisible(True)
+                self._preview_scroll.setVisible(True)
+                logger.info("Receipt preview loaded: %s", path.name)
+            else:
+                self._hide_preview()
+                logger.warning("Failed to load receipt preview: %s", path.name)
+
+        except Exception as e:
+            logger.error("Preview error: %s", e)
+            self._hide_preview()
+
+    def _hide_preview(self) -> None:
+        """Hide the receipt preview."""
+        self._preview_label.setVisible(False)
+        self._preview_scroll.setVisible(False)
+        self._preview_image.clear()
+
     # --- File Selection ---
 
     def _on_browse(self) -> None:
@@ -244,6 +317,9 @@ class ExpenseForm(QWidget):
         self._progress_bar.setVisible(True)
         self._progress_bar.setValue(0)
         self._browse_btn.setEnabled(False)
+
+        # Update preview
+        self._update_preview(path)
 
         self._ocr_worker = OCRWorker(self.ocr_engine, path)
         self._ocr_worker.progress.connect(self._on_ocr_progress)
@@ -429,6 +505,13 @@ class ExpenseForm(QWidget):
             "padding: 20px; background: #f0fff0; color: #333; }"
         )
 
+        # Update preview if receipt file exists
+        if self._receipt_path.exists():
+            self._update_preview(self._receipt_path)
+        else:
+            self._hide_preview()
+            logger.warning("Receipt file not found: %s", self._receipt_path)
+
         self._set_state(FormState.EDITING)
 
     # --- Form state ---
@@ -461,6 +544,8 @@ class ExpenseForm(QWidget):
             "QLabel { border: 2px dashed #aaa; border-radius: 8px; "
             "padding: 20px; background: #f8f8f8; color: #666; }"
         )
+        # Hide preview
+        self._hide_preview()
         # Reset validation styles
         for widget in [self._amount_edit, self._payer_edit, self._vendor_edit,
                        self._currency_edit, self._desc_edit]:

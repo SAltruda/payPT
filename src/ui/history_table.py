@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
+from pathlib import Path
 
 from PyQt6.QtCore import QDate, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDateEdit,
+    QFileDialog,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMenu,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -155,6 +159,12 @@ class HistoryTable(QWidget):
         refresh_btn = QPushButton("Refresh")
         refresh_btn.clicked.connect(self.refresh)
         button_layout.addWidget(refresh_btn)
+
+        export_btn = QPushButton("Export...")
+        export_btn.setToolTip("Export expenses to CSV or Excel")
+        export_btn.clicked.connect(self._show_export_menu)
+        button_layout.addWidget(export_btn)
+        self._export_btn = export_btn
 
         button_layout.addStretch()
         filter_grid.addLayout(button_layout, 5, 0, 1, 4)
@@ -387,6 +397,146 @@ class HistoryTable(QWidget):
             action_layout.addWidget(delete_btn)
 
             self._table.setCellWidget(row, 7, action_widget)
+
+    # --- Export ---
+
+    def _show_export_menu(self) -> None:
+        """Show export options menu."""
+        menu = QMenu(self)
+
+        csv_action = menu.addAction("Export to CSV")
+        csv_action.triggered.connect(self._export_to_csv)
+
+        excel_action = menu.addAction("Export to Excel")
+        excel_action.triggered.connect(self._export_to_excel)
+
+        # Show menu at button position
+        menu.exec(self._export_btn.mapToGlobal(self._export_btn.rect().bottomLeft()))
+
+    def _prepare_export_data(self) -> list[dict]:
+        """Prepare expense data for export (applies current filters)."""
+        filtered = self._apply_filters(self._expenses)
+        export_data = []
+
+        for expense in filtered:
+            export_data.append({
+                "ID": expense.id,
+                "Date": expense.transaction_date,
+                "Payer": expense.payer_name,
+                "Vendor": expense.vendor,
+                "Amount": float(expense.amount),
+                "Currency": expense.currency,
+                "Description": expense.description,
+                "Payment Method": expense.payment_method.value,
+                "Receipt File": expense.receipt_filename,
+                "Created At": expense.created_at,
+                "Updated At": expense.updated_at,
+            })
+
+        return export_data
+
+    def _export_to_csv(self) -> None:
+        """Export filtered expenses to CSV file."""
+        try:
+            import pandas as pd
+
+            data = self._prepare_export_data()
+            if not data:
+                show_error_dialog(self, "Export Error", "No expenses to export.")
+                return
+
+            # Generate default filename
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            default_name = f"paypt_expenses_{timestamp}.csv"
+
+            # File dialog
+            file_path, _ = QFileDialog.getSaveFileName(
+                self,
+                "Export to CSV",
+                default_name,
+                "CSV Files (*.csv)"
+            )
+
+            if not file_path:
+                return  # User cancelled
+
+            # Export to CSV
+            df = pd.DataFrame(data)
+            df.to_csv(file_path, index=False, encoding="utf-8")
+
+            logger.info("Exported %d expenses to CSV: %s", len(data), file_path)
+            self.window().statusBar().showMessage(
+                f"Successfully exported {len(data)} expenses to {Path(file_path).name}",
+                5000
+            )
+
+        except ImportError:
+            show_error_dialog(
+                self,
+                "Missing Dependency",
+                "pandas library is required for CSV export.\n\n"
+                "Install with: pip install pandas"
+            )
+        except Exception as e:
+            logger.error("CSV export failed: %s", e)
+            show_error_dialog(self, "Export Error", f"Failed to export to CSV:\n{e}")
+
+    def _export_to_excel(self) -> None:
+        """Export filtered expenses to Excel file."""
+        try:
+            import pandas as pd
+
+            data = self._prepare_export_data()
+            if not data:
+                show_error_dialog(self, "Export Error", "No expenses to export.")
+                return
+
+            # Generate default filename
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            default_name = f"paypt_expenses_{timestamp}.xlsx"
+
+            # File dialog
+            file_path, _ = QFileDialog.getSaveFileName(
+                self,
+                "Export to Excel",
+                default_name,
+                "Excel Files (*.xlsx)"
+            )
+
+            if not file_path:
+                return  # User cancelled
+
+            # Export to Excel
+            df = pd.DataFrame(data)
+            with pd.ExcelWriter(file_path, engine="openpyxl") as writer:
+                df.to_excel(writer, index=False, sheet_name="Expenses")
+
+                # Auto-adjust column widths
+                worksheet = writer.sheets["Expenses"]
+                for idx, col in enumerate(df.columns):
+                    max_length = max(
+                        df[col].astype(str).apply(len).max(),
+                        len(str(col))
+                    )
+                    worksheet.column_dimensions[chr(65 + idx)].width = min(max_length + 2, 50)
+
+            logger.info("Exported %d expenses to Excel: %s", len(data), file_path)
+            self.window().statusBar().showMessage(
+                f"Successfully exported {len(data)} expenses to {Path(file_path).name}",
+                5000
+            )
+
+        except ImportError as e:
+            missing_lib = "pandas" if "pandas" in str(e) else "openpyxl"
+            show_error_dialog(
+                self,
+                "Missing Dependency",
+                f"{missing_lib} library is required for Excel export.\n\n"
+                f"Install with: pip install {missing_lib}"
+            )
+        except Exception as e:
+            logger.error("Excel export failed: %s", e)
+            show_error_dialog(self, "Export Error", f"Failed to export to Excel:\n{e}")
 
     # --- Actions ---
 

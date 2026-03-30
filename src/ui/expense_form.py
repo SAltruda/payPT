@@ -174,6 +174,27 @@ class ExpenseForm(QWidget):
         desc_layout.addWidget(self._desc_counter)
         form_layout.addRow("Description:", desc_layout)
 
+        # Category combobox with predefined categories
+        self._category_combo = QComboBox()
+        self._category_combo.setEditable(True)  # Allow custom categories
+        self._category_combo.addItem("", "")  # Empty option
+        predefined_categories = [
+            "Meals & Entertainment",
+            "Travel",
+            "Transportation",
+            "Office Supplies",
+            "Software & Subscriptions",
+            "Marketing & Advertising",
+            "Professional Services",
+            "Training & Education",
+            "Equipment & Hardware",
+            "Utilities",
+            "Other",
+        ]
+        for cat in predefined_categories:
+            self._category_combo.addItem(cat, cat)
+        form_layout.addRow("Category:", self._category_combo)
+
         self._payment_combo = QComboBox()
         for pm in PaymentMethod:
             self._payment_combo.addItem(pm.value, pm)
@@ -492,6 +513,15 @@ class ExpenseForm(QWidget):
         self._payer_edit.setText(expense.payer_name)
         self._desc_edit.setText(expense.description)
 
+        # Set category (either from dropdown or custom text)
+        category_text = expense.category
+        category_index = self._category_combo.findText(category_text)
+        if category_index >= 0:
+            self._category_combo.setCurrentIndex(category_index)
+        else:
+            # Custom category not in dropdown - set as current text
+            self._category_combo.setCurrentText(category_text)
+
         # Set payment method
         for i in range(self._payment_combo.count()):
             if self._payment_combo.itemData(i) == expense.payment_method:
@@ -536,6 +566,7 @@ class ExpenseForm(QWidget):
         self._vendor_edit.clear()
         self._payer_edit.clear()
         self._desc_edit.clear()
+        self._category_combo.setCurrentIndex(0)
         self._payment_combo.setCurrentIndex(0)
         self._receipt_path = None
         self._editing_expense = None
@@ -563,4 +594,5 @@ class ExpenseForm(QWidget):
             vendor=self._vendor_edit.text().strip(),
             description=self._desc_edit.text().strip(),
             payment_method=self._payment_combo.currentData(),
+            category=self._category_combo.currentText().strip(),
         )

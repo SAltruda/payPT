@@ -54,6 +54,14 @@ PayPT is a standalone desktop application designed for company expense tracking 
 - 📊 **Sortable History** - View all expenses in a searchable, sortable table
 - 🌍 **Unicode Support** - Handle international characters and currencies
 
+### Advanced Features ✨ NEW
+- 🔍 **Advanced Search & Filtering** - Global search, amount range, currency, category, payment method filters
+- 📤 **CSV/Excel Export** - Export filtered expenses to CSV or Excel with one click
+- 🖼️ **Receipt Preview** - View receipt images (JPG/PNG/PDF) directly in the form
+- 🏷️ **Category System** - Organize expenses with 11 predefined categories or create custom ones
+- 📈 **Expense Summaries** - Monthly/yearly reports with breakdowns by category, payer, vendor, payment method
+- 🌙 **Dark Mode** - Toggle between light and dark themes (saved across sessions)
+
 ### Technical Features
 - 🔁 **Atomic Operations** - No data corruption on failures
 - 💰 **Decimal Precision** - Accurate financial calculations
@@ -248,16 +256,173 @@ On first launch, PayPT will guide you through initial setup:
 ### Viewing History
 
 **History Table Features:**
-- **Columns:** Date | Vendor | Amount | Currency | Payer | Description
+- **Columns:** Date | Payer | Vendor | Amount | Currency | Category | Description | Payment | Actions
 - **Sorting:** Click any column header to sort
-- **Search:** Use search box to filter expenses (coming soon)
+- **Global Search:** Search across all fields simultaneously
+- **Advanced Filters:** Filter by payer, vendor, date range, amount range, currency, category, payment method
 - **Refresh:** Click refresh icon to reload data
-- **Edit:** Double-click any row to edit
+- **Edit:** Click "Edit" button or double-click any row
+- **Delete:** Click "Delete" button with confirmation
 
 **Data Source:**
 - Aggregates all JSON files from `data/` folder
 - Shows expenses from all team members (if using shared Dropbox)
 - Automatically updates after submit/update/delete operations
+
+---
+
+### Using Advanced Search & Filtering ✨
+
+**Global Search:**
+1. Use the global search box at the top of the history table
+2. Type any keyword - searches across all fields (payer, vendor, description, amount, date, etc.)
+3. Results update in real-time as you type
+
+**Advanced Filters:**
+1. Click **"Show Advanced Filters"** button
+2. Use any combination of filters:
+   - **Payer:** Filter by payer name (partial match)
+   - **Vendor:** Filter by vendor name (partial match)
+   - **Description:** Search in descriptions
+   - **Currency:** Dropdown of all currencies in your expenses
+   - **Category:** Dropdown of all categories used
+   - **Payment Method:** Filter by payment type
+   - **Amount Range:** Set minimum and/or maximum amounts
+   - **Date Range:** Use "From" and "To" date pickers
+3. All filters work together (AND logic)
+4. Click **"Clear All Filters"** to reset
+5. Window title shows filtered count: "Showing X of Y expenses"
+
+---
+
+### Exporting Data ✨
+
+**CSV Export:**
+1. Apply any filters you want (or leave unfiltered for all expenses)
+2. Click **"Export..."** button
+3. Select **"Export to CSV"**
+4. Choose save location (auto-named: `paypt_expenses_YYYYMMDD_HHMMSS.csv`)
+5. File includes all visible columns respecting current filters
+
+**Excel Export:**
+1. Apply any filters you want
+2. Click **"Export..."** button
+3. Select **"Export to Excel"**
+4. Choose save location (auto-named: `paypt_expenses_YYYYMMDD_HHMMSS.xlsx`)
+5. Excel file includes:
+   - All expense data in a formatted table
+   - Auto-adjusted column widths
+   - Professional formatting
+
+**Use Cases:**
+- Send monthly expense reports to accounting
+- Analyze spending patterns in Excel
+- Import into other financial tools
+- Create backups of expense data
+
+---
+
+### Using Categories ✨
+
+**Assigning Categories:**
+1. When adding or editing an expense, use the **Category** dropdown
+2. Choose from 11 predefined categories:
+   - Meals & Entertainment
+   - Travel
+   - Transportation
+   - Office Supplies
+   - Software & Subscriptions
+   - Marketing & Advertising
+   - Professional Services
+   - Training & Education
+   - Equipment & Hardware
+   - Utilities
+   - Other
+3. Or type a custom category name (editable dropdown)
+
+**Filtering by Category:**
+1. Open Advanced Filters
+2. Use the **Category** dropdown
+3. Select a category to see only those expenses
+
+**Category in Reports:**
+- Categories appear in history table
+- Included in CSV/Excel exports
+- Available in expense summaries
+
+---
+
+### Viewing Expense Summaries ✨
+
+**Opening Summary Report:**
+1. Click **"Summary Report"** button in the history table
+2. Summary dialog opens with comprehensive statistics
+
+**Period Selection:**
+- **All Time:** View total statistics across all expenses
+- **Full Year:** Select a specific year (e.g., "2026 (Full Year)")
+- **Specific Month:** Select any month (e.g., "March 2026")
+
+**Overview Tab:**
+- **Total Expenses:** Sum in primary currency
+- **Average Expense:** Mean amount
+- **Smallest/Largest:** Min and max expenses
+- **Expense Count:** Number of transactions
+- **Currency Breakdown:** Totals per currency
+
+**Breakdown Tabs:**
+- **By Category:** See spending per category
+- **By Payer:** Track individual spending
+- **By Payment Method:** Compare credit card vs cash usage
+- **By Vendor:** Identify frequent merchants
+
+**All tables are:**
+- Sortable by clicking headers
+- Show total amount and transaction count
+- Update dynamically when changing periods
+
+---
+
+### Using Dark Mode ✨
+
+**Enabling Dark Mode:**
+1. Click **View** menu in the menu bar
+2. Click **"🌙 Dark Mode"**
+3. Theme switches immediately
+4. Preference is saved automatically
+
+**Theme Features:**
+- **Dark Theme:** Dark backgrounds (#1e1e1e), light text (#e0e0e0)
+- **Light Theme:** White backgrounds, dark text
+- **Comprehensive:** All UI components styled consistently
+- **Persistent:** Your choice is remembered across sessions
+
+**Toggle Anytime:**
+- Use View menu → Dark Mode checkbox
+- Changes apply instantly to all windows
+- No restart required
+
+---
+
+### Receipt Preview ✨
+
+**Viewing Receipt Preview:**
+1. When uploading a receipt, a preview appears below the drop zone
+2. Preview shows:
+   - Images (JPG, PNG): Scaled to fit (400x300)
+   - PDFs: First page converted to image
+3. Aspect ratio is preserved
+4. Scroll if needed for large images
+
+**When Editing:**
+- Existing receipt is previewed when you load an expense for editing
+- Upload a new receipt to replace it - preview updates immediately
+- Preview helps verify you're editing the correct expense
+
+**Supported Formats:**
+- ✅ JPG/JPEG
+- ✅ PNG
+- ✅ PDF (first page only)
 
 ---
 
@@ -275,9 +440,16 @@ PayPT stores settings in a platform-specific location:
 
 ```json
 {
-  "dropbox_path": "/Users/YourName/Dropbox/PayPT"
+  "dropbox_path": "/Users/YourName/Dropbox/PayPT",
+  "dark_mode": false,
+  "version": "1.0.0"
 }
 ```
+
+**Configuration Options:**
+- `dropbox_path`: Path to Dropbox folder for syncing expenses
+- `dark_mode`: Theme preference (true = dark, false = light)
+- `version`: Application version for migration tracking
 
 **Changing Dropbox Path:**
 
@@ -348,10 +520,28 @@ Each expense is stored as an individual JSON file:
   "vendor": "Starbucks",
   "description": "Team coffee meeting",
   "payment_method": "Company Credit Card",
-  "receipt_path": "receipts/20260305_Starbucks_JohnDoe.pdf",
-  "created_at": "2026-03-05T14:30:00"
+  "category": "Meals & Entertainment",
+  "receipt_filename": "20260305_Starbucks_JohnDoe.pdf",
+  "json_filename": "20260305143000_Starbucks_JohnDoe.json",
+  "created_at": "2026-03-05T14:30:00",
+  "updated_at": "2026-03-05T14:30:00"
 }
 ```
+
+**Field Descriptions:**
+- `id`: Unique UUID for the expense
+- `payer_name`: Name of person who paid (trust-based)
+- `transaction_date`: Date of transaction (YYYY-MM-DD)
+- `amount`: Expense amount as decimal string
+- `currency`: ISO currency code (USD, EUR, GBP, etc.)
+- `vendor`: Merchant or vendor name
+- `description`: Brief description (max 50 characters)
+- `payment_method`: One of: Company Credit Card, Bank Account, Personal Card
+- `category`: Expense category (optional, default empty)
+- `receipt_filename`: Name of receipt file in receipts/ folder
+- `json_filename`: Name of this JSON file in data/ folder
+- `created_at`: ISO timestamp when expense was created
+- `updated_at`: ISO timestamp when expense was last modified
 
 ---
 
@@ -725,23 +915,31 @@ SOFTWARE.
 
 ## 🔮 Roadmap
 
+### Recently Completed ✅
+- [x] **Advanced search and filtering in history table** - Global search + 7 filter types
+- [x] **Export to CSV/Excel** - One-click export with proper formatting
+- [x] **Receipt image preview in form** - Visual verification of receipts
+- [x] **Category/tag system for expenses** - 11 predefined + custom categories
+- [x] **Monthly/yearly expense summaries** - Comprehensive reports with breakdowns
+- [x] **Dark mode theme** - Toggle between light/dark with persistence
+
 ### Planned Features
 - [ ] Standalone executable (Windows/macOS/Linux)
 - [ ] PyInstaller bundling with embedded Tesseract
-- [ ] Advanced search and filtering in history table
-- [ ] Export to CSV/Excel
-- [ ] Receipt image preview in form
-- [ ] Multi-currency conversion support
-- [ ] Category/tag system for expenses
-- [ ] Monthly/yearly expense summaries
-- [ ] Dark mode theme
+- [ ] Multi-currency conversion support with exchange rates
+- [ ] Budget tracking and alerts
+- [ ] Receipt OCR confidence indicators
+- [ ] Bulk edit operations
+- [ ] Custom expense fields
 
 ### Future Considerations
 - [ ] Android/iOS mobile apps (with same Dropbox backend)
 - [ ] Improved OCR accuracy with machine learning models
 - [ ] Batch receipt upload
 - [ ] Receipt annotation tools
-- [ ] Integration with accounting software
+- [ ] Integration with accounting software (QuickBooks, Xero)
+- [ ] Automated expense categorization via ML
+- [ ] Multi-language support for OCR
 
 ---
 

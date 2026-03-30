@@ -5,7 +5,10 @@ import logging
 from PyQt6.QtCore import QDate, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDateEdit,
+    QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -39,25 +42,85 @@ class HistoryTable(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
 
-        # --- Filter Bar ---
-        filter_layout = QHBoxLayout()
+        # --- Global Search Bar ---
+        search_layout = QHBoxLayout()
 
+        self._global_search = QLineEdit()
+        self._global_search.setPlaceholderText("🔍 Global search (search across all fields)...")
+        self._global_search.setClearButtonEnabled(True)
+        self._global_search.textChanged.connect(self._on_filter_changed)
+        search_layout.addWidget(self._global_search)
+
+        toggle_filters_btn = QPushButton("Show Advanced Filters")
+        toggle_filters_btn.setCheckable(True)
+        toggle_filters_btn.toggled.connect(self._toggle_advanced_filters)
+        search_layout.addWidget(toggle_filters_btn)
+        self._toggle_filters_btn = toggle_filters_btn
+
+        layout.addLayout(search_layout)
+
+        # --- Advanced Filter Box ---
+        self._filter_group = QGroupBox("Advanced Filters")
+        self._filter_group.setVisible(False)
+        filter_grid = QGridLayout()
+
+        # Row 0: Payer and Vendor
+        filter_grid.addWidget(QLabel("Payer:"), 0, 0)
         self._payer_filter = QLineEdit()
-        self._payer_filter.setPlaceholderText("Filter payer...")
+        self._payer_filter.setPlaceholderText("Filter by payer name...")
         self._payer_filter.setClearButtonEnabled(True)
         self._payer_filter.textChanged.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._payer_filter)
+        filter_grid.addWidget(self._payer_filter, 0, 1)
 
+        filter_grid.addWidget(QLabel("Vendor:"), 0, 2)
         self._vendor_filter = QLineEdit()
-        self._vendor_filter.setPlaceholderText("Filter vendor...")
+        self._vendor_filter.setPlaceholderText("Filter by vendor...")
         self._vendor_filter.setClearButtonEnabled(True)
         self._vendor_filter.textChanged.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._vendor_filter)
+        filter_grid.addWidget(self._vendor_filter, 0, 3)
 
-        # Date From
+        # Row 1: Description and Currency
+        filter_grid.addWidget(QLabel("Description:"), 1, 0)
+        self._description_filter = QLineEdit()
+        self._description_filter.setPlaceholderText("Filter by description...")
+        self._description_filter.setClearButtonEnabled(True)
+        self._description_filter.textChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._description_filter, 1, 1)
+
+        filter_grid.addWidget(QLabel("Currency:"), 1, 2)
+        self._currency_filter = QComboBox()
+        self._currency_filter.addItem("All Currencies", "")
+        self._currency_filter.currentIndexChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._currency_filter, 1, 3)
+
+        # Row 2: Amount Range
+        filter_grid.addWidget(QLabel("Amount (Min):"), 2, 0)
+        self._amount_min = QLineEdit()
+        self._amount_min.setPlaceholderText("Min amount...")
+        self._amount_min.setClearButtonEnabled(True)
+        self._amount_min.textChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._amount_min, 2, 1)
+
+        filter_grid.addWidget(QLabel("Amount (Max):"), 2, 2)
+        self._amount_max = QLineEdit()
+        self._amount_max.setPlaceholderText("Max amount...")
+        self._amount_max.setClearButtonEnabled(True)
+        self._amount_max.textChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._amount_max, 2, 3)
+
+        # Row 3: Payment Method
+        filter_grid.addWidget(QLabel("Payment Method:"), 3, 0)
+        self._payment_filter = QComboBox()
+        self._payment_filter.addItem("All Payment Methods", "")
+        self._payment_filter.currentIndexChanged.connect(self._on_filter_changed)
+        filter_grid.addWidget(self._payment_filter, 3, 1)
+
+        # Row 4: Date Range
+        date_layout = QHBoxLayout()
         self._from_check = QCheckBox("From:")
         self._from_check.toggled.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._from_check)
+        date_layout.addWidget(self._from_check)
+
         self._from_date = QDateEdit()
         self._from_date.setCalendarPopup(True)
         self._from_date.setDisplayFormat("yyyy-MM-dd")
@@ -65,12 +128,12 @@ class HistoryTable(QWidget):
         self._from_date.setEnabled(False)
         self._from_check.toggled.connect(self._from_date.setEnabled)
         self._from_date.dateChanged.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._from_date)
+        date_layout.addWidget(self._from_date)
 
-        # Date To
         self._to_check = QCheckBox("To:")
         self._to_check.toggled.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._to_check)
+        date_layout.addWidget(self._to_check)
+
         self._to_date = QDateEdit()
         self._to_date.setCalendarPopup(True)
         self._to_date.setDisplayFormat("yyyy-MM-dd")
@@ -78,18 +141,26 @@ class HistoryTable(QWidget):
         self._to_date.setEnabled(False)
         self._to_check.toggled.connect(self._to_date.setEnabled)
         self._to_date.dateChanged.connect(self._on_filter_changed)
-        filter_layout.addWidget(self._to_date)
+        date_layout.addWidget(self._to_date)
 
-        # Buttons
-        clear_btn = QPushButton("Clear Filters")
+        date_layout.addStretch()
+        filter_grid.addLayout(date_layout, 4, 0, 1, 4)
+
+        # Row 5: Action Buttons
+        button_layout = QHBoxLayout()
+        clear_btn = QPushButton("Clear All Filters")
         clear_btn.clicked.connect(self._clear_filters)
-        filter_layout.addWidget(clear_btn)
+        button_layout.addWidget(clear_btn)
 
         refresh_btn = QPushButton("Refresh")
         refresh_btn.clicked.connect(self.refresh)
-        filter_layout.addWidget(refresh_btn)
+        button_layout.addWidget(refresh_btn)
 
-        layout.addLayout(filter_layout)
+        button_layout.addStretch()
+        filter_grid.addLayout(button_layout, 5, 0, 1, 4)
+
+        self._filter_group.setLayout(filter_grid)
+        layout.addWidget(self._filter_group)
 
         # --- Table ---
         self._table = QTableWidget()
@@ -126,27 +197,93 @@ class HistoryTable(QWidget):
 
     # --- Filtering ---
 
+    def _toggle_advanced_filters(self, checked: bool) -> None:
+        """Toggle visibility of advanced filter group."""
+        self._filter_group.setVisible(checked)
+        self._toggle_filters_btn.setText(
+            "Hide Advanced Filters" if checked else "Show Advanced Filters"
+        )
+
     def _on_filter_changed(self) -> None:
         self._display_expenses()
 
     def _clear_filters(self) -> None:
+        """Clear all filter fields."""
+        self._global_search.clear()
         self._payer_filter.clear()
         self._vendor_filter.clear()
+        self._description_filter.clear()
+        self._amount_min.clear()
+        self._amount_max.clear()
+        self._currency_filter.setCurrentIndex(0)
+        self._payment_filter.setCurrentIndex(0)
         self._from_check.setChecked(False)
         self._to_check.setChecked(False)
         self._display_expenses()
 
     def _apply_filters(self, expenses: list[Expense]) -> list[Expense]:
+        """Apply all active filters to the expense list."""
         result = expenses
 
+        # Global search across all text fields
+        global_text = self._global_search.text().strip().lower()
+        if global_text:
+            result = [
+                e for e in result
+                if global_text in e.payer_name.lower()
+                or global_text in e.vendor.lower()
+                or global_text in e.description.lower()
+                or global_text in e.currency.lower()
+                or global_text in e.payment_method.value.lower()
+                or global_text in str(e.amount)
+                or global_text in e.transaction_date
+            ]
+
+        # Payer filter
         payer_text = self._payer_filter.text().strip().lower()
         if payer_text:
             result = [e for e in result if payer_text in e.payer_name.lower()]
 
+        # Vendor filter
         vendor_text = self._vendor_filter.text().strip().lower()
         if vendor_text:
             result = [e for e in result if vendor_text in e.vendor.lower()]
 
+        # Description filter
+        desc_text = self._description_filter.text().strip().lower()
+        if desc_text:
+            result = [e for e in result if desc_text in e.description.lower()]
+
+        # Currency filter
+        currency = self._currency_filter.currentData()
+        if currency:
+            result = [e for e in result if e.currency == currency]
+
+        # Payment method filter
+        payment = self._payment_filter.currentData()
+        if payment:
+            result = [e for e in result if e.payment_method.value == payment]
+
+        # Amount range filter
+        min_text = self._amount_min.text().strip()
+        if min_text:
+            try:
+                from decimal import Decimal
+                min_amount = Decimal(min_text)
+                result = [e for e in result if e.amount >= min_amount]
+            except (ValueError, ArithmeticError):
+                pass  # Ignore invalid input
+
+        max_text = self._amount_max.text().strip()
+        if max_text:
+            try:
+                from decimal import Decimal
+                max_amount = Decimal(max_text)
+                result = [e for e in result if e.amount <= max_amount]
+            except (ValueError, ArithmeticError):
+                pass  # Ignore invalid input
+
+        # Date range filter
         if self._from_check.isChecked():
             from_str = self._from_date.date().toString("yyyy-MM-dd")
             result = [e for e in result if e.transaction_date >= from_str]
@@ -162,6 +299,7 @@ class HistoryTable(QWidget):
     def refresh(self) -> None:
         """Reload expenses from disk and display."""
         self._expenses = self.storage.load_all()
+        self._populate_filter_dropdowns()
         self._display_expenses()
 
         # Check conflicts
@@ -174,9 +312,48 @@ class HistoryTable(QWidget):
         else:
             self._conflict_bar.setVisible(False)
 
+    def _populate_filter_dropdowns(self) -> None:
+        """Populate currency and payment method dropdowns based on loaded expenses."""
+        # Currency dropdown
+        currencies = sorted(set(e.currency for e in self._expenses if e.currency))
+        current_currency = self._currency_filter.currentData()
+        self._currency_filter.clear()
+        self._currency_filter.addItem("All Currencies", "")
+        for currency in currencies:
+            self._currency_filter.addItem(currency, currency)
+        # Restore previous selection if it still exists
+        if current_currency:
+            index = self._currency_filter.findData(current_currency)
+            if index >= 0:
+                self._currency_filter.setCurrentIndex(index)
+
+        # Payment method dropdown
+        from src.models.expense import PaymentMethod
+        current_payment = self._payment_filter.currentData()
+        self._payment_filter.clear()
+        self._payment_filter.addItem("All Payment Methods", "")
+        for method in PaymentMethod:
+            self._payment_filter.addItem(method.value, method.value)
+        # Restore previous selection if it still exists
+        if current_payment:
+            index = self._payment_filter.findData(current_payment)
+            if index >= 0:
+                self._payment_filter.setCurrentIndex(index)
+
     def _display_expenses(self) -> None:
+        """Display filtered expenses in the table."""
         filtered = self._apply_filters(self._expenses)
         self._table.setRowCount(0)
+
+        # Update window title with filter count
+        if len(filtered) < len(self._expenses):
+            self.window().setWindowTitle(
+                f"PayPT v1.0.0 — Expense Tracker (Showing {len(filtered)} of {len(self._expenses)} expenses)"
+            )
+        else:
+            self.window().setWindowTitle(
+                f"PayPT v1.0.0 — Expense Tracker ({len(self._expenses)} expenses)"
+            )
 
         for expense in filtered:
             row = self._table.rowCount()

@@ -1,15 +1,67 @@
 [project]
 name = "PayPT"
-version = "1.0.0"
-description = "Local-first expense tracker with Dropbox sync"
+version = "0.1.0"
+description = "Local-first desktop expense tracker with OCR and Dropbox sync"
+readme = "README.md"
+license = {file = "LICENSE"}
 requires-python = ">=3.10"
+authors = [
+    {name = "SAltruda"},
+]
+keywords = ["expense-tracker", "ocr", "receipts", "dropbox", "pyqt6", "local-first"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+]
 dependencies = [
     "PyQt6>=6.6.0",
     "pytesseract>=0.3.10",
     "Pillow>=10.0.0",
     "PyMuPDF>=1.24.0",
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4.0",
+    "build>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/SAltruda/payPT"
+Repository = "https://github.com/SAltruda/payPT"
+Issues = "https://github.com/SAltruda/payPT/issues"
 
 [build-system]
 requires = ["setuptools>=68.0"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "ocr_integration: requires Tesseract OCR installed on the system",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:importlib._bootstrap",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

@@ -1,10 +1,11 @@
 """Run OCR pipeline against all test images and compare with expected values."""
 import sys
-sys.path.insert(0, "/Users/samuele/Documents/PayPT")
-
 from pathlib import Path
+
+# Add project root to path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
+
 from src.ocr.engine import OCREngine
-from src.ocr.extractor import FieldExtractor
 
 EXPECTED = {
     "TEST1.png": {"date": "2023-10-26", "amount": "3097.50", "currency": "USD", "vendor": "SampleCo Solutions"},
@@ -16,7 +17,7 @@ EXPECTED = {
 }
 
 engine = OCREngine()
-test_dir = Path("/Users/samuele/Documents/PayPT/testOCR")
+test_dir = Path(__file__).resolve().parent
 
 total_fields = 0
 correct_fields = 0
@@ -30,7 +31,7 @@ for filename, expected in EXPECTED.items():
     result = engine.process_file(filepath)
 
     # Show raw OCR text (first 500 chars)
-    print(f"\n--- Raw OCR text (first 500 chars) ---")
+    print("\n--- Raw OCR text (first 500 chars) ---")
     print(result.raw_text[:500])
     print("...")
 
@@ -42,7 +43,7 @@ for filename, expected in EXPECTED.items():
         "vendor": result.vendor,
     }
 
-    print(f"\n--- Field Comparison ---")
+    print("\n--- Field Comparison ---")
     for field_name, extracted in fields.items():
         exp = expected[field_name]
         match = False

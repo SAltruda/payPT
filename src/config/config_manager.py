@@ -8,7 +8,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 APP_NAME = "PayPT"
-APP_VERSION = "1.0.0"
+APP_VERSION = "0.1.0"
 
 
 class ConfigManager:

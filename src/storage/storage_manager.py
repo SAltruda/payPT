@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
+import tempfile
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -75,6 +77,24 @@ class StorageManager:
         except (OSError, ValueError):
             return False
 
+    def _write_json_atomic(self, destination: Path, data: dict) -> None:
+        """Write JSON via a temp file, then replace the destination."""
+        fd, temp_name = tempfile.mkstemp(
+            dir=destination.parent,
+            prefix=f".{destination.stem}_",
+            suffix=".tmp",
+            text=True,
+        )
+        temp_path = Path(temp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+            os.replace(temp_path, destination)
+        except Exception:
+            if temp_path.exists():
+                temp_path.unlink()
+            raise
+
     def save_expense(self, expense: Expense, receipt_source: Path) -> Expense:
         """Save expense JSON and copy receipt. Receipt-first write order."""
         data_dir = self._data_dir()
@@ -98,12 +118,16 @@ class StorageManager:
         shutil.copy2(receipt_source, receipt_dest)
         logger.info("Receipt saved: %s", receipt_name)
 
-        # Update expense with filenames and write JSON
-        expense.receipt_filename = receipt_name
-        expense.json_filename = json_name
-        with open(json_dest, "w", encoding="utf-8") as f:
-            json.dump(expense.to_dict(), f, indent=2)
-        logger.info("Expense saved: %s", json_name)
+        try:
+            # Update expense with filenames and write JSON
+            expense.receipt_filename = receipt_name
+            expense.json_filename = json_name
+            self._write_json_atomic(json_dest, expense.to_dict())
+            logger.info("Expense saved: %s", json_name)
+        except Exception:
+            if receipt_dest.exists():
+                receipt_dest.unlink()
+            raise
 
         return expense
 
@@ -146,16 +170,20 @@ class StorageManager:
 
         old_json_path = data_dir / old_expense.json_filename
         old_receipt_path = receipts_dir / old_expense.receipt_filename
+        old_json_name = old_expense.json_filename
+        old_receipt_name = old_expense.receipt_filename
+        receipt_renamed = False
+        copied_new_receipt = False
 
         if new_receipt is not None:
-            # New receipt provided — delete old, copy new
-            if old_receipt_path.exists():
-                old_receipt_path.unlink()
-                logger.info("Deleted old receipt: %s", old_expense.receipt_filename)
+            # Copy the replacement receipt first so a later failure keeps the original intact.
             ext = new_receipt.suffix
             receipt_name = generate_receipt_filename(new_expense, ext, receipts_dir)
             receipt_dest = receipts_dir / receipt_name
+            if not self._validate_path(receipt_dest, receipts_dir):
+                raise ValueError(f"Invalid receipt path: {receipt_dest}")
             shutil.copy2(new_receipt, receipt_dest)
+            copied_new_receipt = True
             new_expense.receipt_filename = receipt_name
             logger.info("New receipt saved: %s", receipt_name)
         elif key_fields_changed:
@@ -163,16 +191,15 @@ class StorageManager:
             ext = Path(old_expense.receipt_filename).suffix
             receipt_name = generate_receipt_filename(new_expense, ext, receipts_dir)
             receipt_dest = receipts_dir / receipt_name
+            if not self._validate_path(receipt_dest, receipts_dir):
+                raise ValueError(f"Invalid receipt path: {receipt_dest}")
             if old_receipt_path.exists():
                 old_receipt_path.rename(receipt_dest)
+                receipt_renamed = True
             new_expense.receipt_filename = receipt_name
             logger.info("Receipt renamed: %s → %s", old_expense.receipt_filename, receipt_name)
         else:
             new_expense.receipt_filename = old_expense.receipt_filename
-
-        # Delete old JSON
-        if old_json_path.exists():
-            old_json_path.unlink()
 
         # Generate new JSON filename if key fields changed, else reuse
         if key_fields_changed:
@@ -182,9 +209,26 @@ class StorageManager:
 
         new_expense.json_filename = json_name
         json_dest = data_dir / json_name
-        with open(json_dest, "w", encoding="utf-8") as f:
-            json.dump(new_expense.to_dict(), f, indent=2)
-        logger.info("Expense updated: %s", json_name)
+        if not self._validate_path(json_dest, data_dir):
+            raise ValueError(f"Invalid JSON path: {json_dest}")
+
+        try:
+            self._write_json_atomic(json_dest, new_expense.to_dict())
+
+            if key_fields_changed and old_json_path.exists() and old_json_name != json_name:
+                old_json_path.unlink()
+
+            if copied_new_receipt and old_receipt_path.exists() and old_receipt_name != new_expense.receipt_filename:
+                old_receipt_path.unlink()
+                logger.info("Deleted old receipt: %s", old_expense.receipt_filename)
+
+            logger.info("Expense updated: %s", json_name)
+        except Exception:
+            if copied_new_receipt and receipt_dest.exists():
+                receipt_dest.unlink()
+            if receipt_renamed and receipt_dest.exists():
+                receipt_dest.rename(old_receipt_path)
+            raise
 
         return new_expense
 

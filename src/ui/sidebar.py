@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QTransform
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QLabel,
@@ -43,8 +42,8 @@ class VerticalButton(QPushButton):
 
     def paintEvent(self, event):
         """Paint button with vertical text."""
-        from PyQt6.QtGui import QPainter, QPen
         from PyQt6.QtCore import QRect
+        from PyQt6.QtGui import QPainter
 
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

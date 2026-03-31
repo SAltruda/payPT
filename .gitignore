@@ -7,7 +7,9 @@ __pycache__/
 .eggs/
 dist/
 build/
-*.spec
+# PyInstaller spec is tracked (paypt.spec); ignore generated ones
+*.manifest
+*.spec.bak
 
 # Virtual environments
 venv/

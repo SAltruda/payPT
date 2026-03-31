@@ -703,6 +703,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full contributor guidelines.
 
 ---
 
+### Building the Desktop App
+
+```bash
+pip install -e ".[packaging]"
+pyinstaller paypt.spec --noconfirm
+```
+
+**macOS:** produces `dist/PayPT.app` (~162 MB). Double-click to launch.
+**Windows/Linux:** produces `dist/PayPT/` folder with `PayPT` executable.
+
+> **Note:** Tesseract OCR must still be installed separately on the target system. Bundling Tesseract into the app is planned for a future release.
+
+---
+
 ## 🏗️ Architecture
 
 ### Design Principles
@@ -804,31 +818,7 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## 🔮 Roadmap
 
-### Recently Completed ✅
-- [x] **Advanced search and filtering in history table** - Global search + 7 filter types
-- [x] **Export to CSV/Excel** - One-click export with proper formatting
-- [x] **Receipt image preview in form** - Visual verification of receipts
-- [x] **Category/tag system for expenses** - 11 predefined + custom categories
-- [x] **Monthly/yearly expense summaries** - Comprehensive reports with breakdowns
-- [x] **Dark mode theme** - Toggle between light/dark with persistence
-
-### Planned Features
-- [ ] Standalone executable (Windows/macOS/Linux)
-- [ ] PyInstaller bundling with embedded Tesseract
-- [ ] Multi-currency conversion support with exchange rates
-- [ ] Budget tracking and alerts
-- [ ] Receipt OCR confidence indicators
-- [ ] Bulk edit operations
-- [ ] Custom expense fields
-
-### Future Considerations
-- [ ] Android/iOS mobile apps (with same Dropbox backend)
-- [ ] Improved OCR accuracy with machine learning models
-- [ ] Batch receipt upload
-- [ ] Receipt annotation tools
-- [ ] Integration with accounting software (QuickBooks, Xero)
-- [ ] Automated expense categorization via ML
-- [ ] Multi-language support for OCR
+See [ROADMAP.md](ROADMAP.md) for planned features and release targets.
 
 ---
 

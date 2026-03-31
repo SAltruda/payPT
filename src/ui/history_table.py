@@ -393,11 +393,11 @@ class HistoryTable(QWidget):
         # Update window title with filter count
         if len(filtered) < len(self._expenses):
             self.window().setWindowTitle(
-                f"PayPT v1.0.0 — Expense Tracker (Showing {len(filtered)} of {len(self._expenses)} expenses)"
+                f"PayPT v0.1.0 — Expense Tracker (Showing {len(filtered)} of {len(self._expenses)} expenses)"
             )
         else:
             self.window().setWindowTitle(
-                f"PayPT v1.0.0 — Expense Tracker ({len(self._expenses)} expenses)"
+                f"PayPT v0.1.0 — Expense Tracker ({len(self._expenses)} expenses)"
             )
 
         for expense in filtered:

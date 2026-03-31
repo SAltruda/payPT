@@ -1,74 +1,55 @@
-# PayPT - Local-First Expense Tracker
+# PayPT
 
-> **"Pay it. Receipt it. Paypt it."**
-> *Where every payment meets its receipt.*
+**Local-first desktop expense tracker with OCR.**
+
+Drop a receipt, extract the data, store it as a JSON file in a Dropbox-synced folder. No server, no account, no internet required.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![PyQt6](https://img.shields.io/badge/GUI-PyQt6-green)
-![Status](https://img.shields.io/badge/status-experimental-orange)
+![Version](https://img.shields.io/badge/version-0.1.0--alpha-orange)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
----
+<!-- Screenshots go here once captured
+![Main Window](docs/screenshots/main-window.png)
+-->
 
-## 📋 Table of Contents
+## Quick Start
 
-- [Overview](#-overview)
-- [Features](#-features)
-- [Requirements](#-requirements)
-- [Installation](#-installation)
-- [Usage](#-usage)
-  - [First Launch](#first-launch)
-  - [Adding an Expense](#adding-an-expense)
-  - [Editing an Expense](#editing-an-expense)
-  - [Deleting an Expense](#deleting-an-expense)
-  - [Viewing History](#viewing-history)
-- [Configuration](#-configuration)
-- [File Structure](#-file-structure)
-- [Troubleshooting](#-troubleshooting)
-- [Development](#-development)
-- [Architecture](#-architecture)
-- [License](#-license)
+```bash
+# Prerequisites: Python 3.10+, Tesseract OCR
+# macOS: brew install tesseract
+# Windows: choco install tesseract
+# Linux: sudo apt install tesseract-ocr
 
----
+git clone https://github.com/SAltruda/payPT.git
+cd payPT
+pip install -r requirements.txt
+python main.py
+```
 
-## 🎯 Overview
+On first launch you'll select a folder for expense data (ideally inside your Dropbox).
 
-PayPT is a standalone desktop application designed for company expense tracking that operates entirely offline. Built on the principle of local-first software, it uses local OCR processing and file-based storage that can be synchronized via Dropbox for team collaboration—all without requiring internet connectivity or centralized servers.
+## Current Status
 
-**Key Philosophy:**
-- 🔒 **100% Offline** - No internet connection required
-- 💾 **Local-First** - All processing happens on your machine
-- 🤝 **Trust-Based** - No authentication, no user management
-- 📁 **File-Based** - Conflict-resistant storage via individual JSON files
-- 🔄 **Dropbox-Ready** - Optional sync for team collaboration
+**v0.1.0-alpha** — Functional but not yet packaged for non-technical users. Works well for small teams tracking ~50 expenses/month. Run from Python source; standalone executables are planned.
 
----
+## Why Local-First?
 
-## 🚀 Features
+Most expense trackers need a server, an account, or a subscription. PayPT works offline: OCR runs locally via Tesseract, data lives as plain JSON files, and team sharing works through any folder-sync service (Dropbox, Google Drive, OneDrive). Each expense is one file, so sync conflicts are rare and recoverable.
 
-### Core Functionality
-- ✅ **Offline OCR Processing** - Extract data from receipts using local Tesseract engine
-- 🖱️ **Drag & Drop Upload** - Easy receipt upload via drag-and-drop interface
-- 💾 **Conflict-Free Storage** - One JSON file per expense (Dropbox-friendly)
-- 🔄 **Team Collaboration** - Share expenses via Dropbox without server infrastructure
-- ✏️ **Edit & Delete** - Modify or remove existing expense entries
-- 📊 **Sortable History** - View all expenses in a searchable, sortable table
-- 🌍 **Unicode Support** - Handle international characters and currencies
+## Features
 
-### Advanced Features ✨ NEW
-- 🔍 **Advanced Search & Filtering** - Global search, amount range, currency, category, payment method filters
-- 📤 **CSV/Excel Export** - Export filtered expenses to CSV or Excel with one click
-- 🖼️ **Receipt Preview** - View receipt images (JPG/PNG/PDF) directly in the form
-- 🏷️ **Category System** - Organize expenses with 11 predefined categories or create custom ones
-- 📈 **Expense Summaries** - Monthly/yearly reports with breakdowns by category, payer, vendor, payment method
-- 🌙 **Dark Mode** - Toggle between light and dark themes (saved across sessions)
-
-### Technical Features
-- 🔁 **Atomic Operations** - No data corruption on failures
-- 💰 **Decimal Precision** - Accurate financial calculations
-- 📱 **Multi-Format Support** - Handles JPG, PNG, and PDF receipts
-- 🔍 **Smart OCR** - Automatic data extraction with confidence scoring
-- 🎨 **Modern UI** - Clean PyQt6 interface with responsive layout
-- 📝 **Comprehensive Logging** - Rotating log files for troubleshooting
+- **OCR extraction** — Drop a receipt (JPG, PNG, PDF) and get date, amount, currency, vendor auto-filled
+- **File-per-entry storage** — One JSON + one receipt file per expense, Dropbox-conflict-resistant
+- **Full CRUD** — Create, edit, delete expenses with crash-safe write order
+- **Advanced filtering** — Search by payer, vendor, date range, amount range, category, payment method
+- **CSV/Excel export** — Export filtered results with one click (requires pandas, openpyxl)
+- **Expense summaries** — Monthly/yearly breakdowns by category, payer, vendor
+- **Receipt preview** — View JPG/PNG/PDF receipts inline in the form
+- **Category system** — 11 predefined categories plus custom entries
+- **Dark mode** — Persisted across sessions
+- **Duplicate detection** — Warns when date + vendor + amount match an existing expense
+- **Dropbox conflict detection** — Flags "conflicted copy" files in the data folder
 
 ---
 
@@ -134,7 +115,6 @@ sudo apt-get install tesseract-ocr
 ```bash
 git clone https://github.com/SAltruda/payPT.git
 cd payPT
-git checkout experimental
 ```
 
 **3. Create Virtual Environment**
@@ -152,7 +132,7 @@ source .venv/bin/activate
 **4. Install Dependencies**
 
 ```bash
-pip install -r paypt_requirements.txt
+pip install -r requirements.txt
 ```
 
 **5. Run Application**
@@ -432,7 +412,7 @@ On first launch, PayPT will guide you through initial setup:
 
 PayPT stores settings in a platform-specific location:
 
-- **Windows:** `C:\Users\YourName\AppData\Local\PayPT\config.json`
+- **Windows:** `C:\Users\YourName\AppData\Roaming\PayPT\config.json`
 - **macOS:** `~/Library/Application Support/PayPT/config.json`
 - **Linux:** `~/.config/PayPT/config.json`
 
@@ -442,7 +422,7 @@ PayPT stores settings in a platform-specific location:
 {
   "dropbox_path": "/Users/YourName/Dropbox/PayPT",
   "dark_mode": false,
-  "version": "1.0.0"
+  "version": "0.1.0"
 }
 ```
 
@@ -467,33 +447,36 @@ Delete the `config.json` file to trigger first-launch setup dialog on next start
 ## 📁 File Structure
 
 ```
-PayPT/                              # Application directory
+PayPT/
 ├── src/
-│   ├── config/
-│   │   ├── config_manager.py       # Configuration management
-│   │   └── __init__.py
-│   ├── models/
-│   │   ├── expense.py              # Expense data model
-│   │   └── __init__.py
+│   ├── config/config_manager.py    # Configuration management
+│   ├── models/expense.py           # Expense data model
 │   ├── ocr/
 │   │   ├── engine.py               # OCR engine interface
 │   │   ├── extractor.py            # Data extraction logic
-│   │   ├── preprocessor.py         # Image preprocessing
-│   │   └── __init__.py
-│   ├── storage/
-│   │   ├── storage_manager.py      # File-based persistence
-│   │   └── __init__.py
+│   │   └── preprocessor.py         # Image preprocessing
+│   ├── storage/storage_manager.py  # File-based persistence
 │   └── ui/
-│       ├── dialogs.py              # Dialog windows
 │       ├── expense_form.py         # Expense input form
-│       ├── history_table.py        # Expense history table
+│       ├── history_table.py        # History table with search/export
 │       ├── main_window.py          # Main application window
-│       ├── setup_dialog.py         # First-launch setup
-│       └── __init__.py
-├── tests/                          # Test suite
+│       ├── sidebar.py              # Navigation sidebar
+│       ├── new_expense_view.py     # New expense view
+│       └── themes.py               # Light/dark theme styles
+├── tests/                          # 97 unit tests
+│   └── fixtures/ocr_samples/       # OCR test images
+├── docs/SPEC.md                    # Original product specification
+├── .github/
+│   ├── workflows/ci.yml            # CI pipeline
+│   ├── ISSUE_TEMPLATE/             # Bug report / feature request forms
+│   ├── pull_request_template.md    # PR checklist
+│   └── dependabot.yml              # Dependency updates
 ├── main.py                         # Application entry point
-├── paypt_requirements.txt          # Python dependencies
-└── README.md                       # This file
+├── pyproject.toml                  # Package config (source of truth)
+├── requirements.txt                # Convenience dependency list
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── LICENSE
 
 Dropbox/PayPT/                      # Data directory (configured by user)
 ├── data/                           # Expense JSON files
@@ -569,7 +552,7 @@ Each expense is stored as an individual JSON file:
 
 3. **Install Dependencies:**
    ```bash
-   pip install -r paypt_requirements.txt
+   pip install -r requirements.txt
    ```
 
 4. **Check Logs:**
@@ -687,19 +670,11 @@ Each expense is stored as an individual JSON file:
 ### Running from Source
 
 ```bash
-# Clone and setup
 git clone https://github.com/SAltruda/payPT.git
 cd payPT
-git checkout experimental
-
-# Create virtual environment
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-
-# Install dependencies
-pip install -r paypt_requirements.txt
-
-# Run application
+pip install -e ".[dev]"
 python main.py
 ```
 
@@ -708,22 +683,10 @@ python main.py
 ### Running Tests
 
 ```bash
-# Install test dependencies (if not already installed)
-pip install pytest pytest-cov pytest-qt
-
-# Run all tests
-pytest
-
-# Run with coverage report
-pytest --cov=src --cov-report=html
-
-# Run specific test file
-pytest tests/test_storage.py
-
-# View coverage report
-open htmlcov/index.html  # macOS
-start htmlcov/index.html # Windows
-xdg-open htmlcov/index.html # Linux
+pip install -e ".[dev]"    # install with dev tools (pytest, ruff, build)
+pytest                      # unit tests
+pytest -m ocr_integration  # OCR tests (requires Tesseract)
+pytest -v                   # all tests, verbose
 ```
 
 ---
@@ -731,66 +694,12 @@ xdg-open htmlcov/index.html # Linux
 ### Code Quality Tools
 
 ```bash
-# Format code
-black src/ tests/
-
-# Sort imports
-isort src/ tests/
-
-# Lint code
-flake8 src/ tests/
-
-# Type checking
-mypy src/
+ruff check .       # lint
+ruff check --fix . # auto-fix lint issues
+python -m build    # verify packaging
 ```
 
----
-
-### Project Structure
-
-```
-src/
-├── config/          # Configuration management
-│   └── config_manager.py - Handles app settings and first-launch setup
-├── models/          # Data models
-│   └── expense.py - Expense dataclass with validation
-├── ocr/             # OCR processing pipeline
-│   ├── engine.py - Tesseract OCR interface
-│   ├── extractor.py - Field extraction logic
-│   └── preprocessor.py - Image preprocessing
-├── storage/         # File-based persistence
-│   └── storage_manager.py - JSON file operations
-└── ui/              # PyQt6 GUI components
-    ├── dialogs.py - Error/confirmation dialogs
-    ├── expense_form.py - Expense input form
-    ├── history_table.py - Expense history table
-    ├── main_window.py - Main application window
-    └── setup_dialog.py - First-launch configuration
-```
-
----
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch:
-   ```bash
-   git checkout -b feature/amazing-feature
-   ```
-3. Make your changes and add tests
-4. Ensure all tests pass:
-   ```bash
-   pytest
-   ```
-5. Commit your changes:
-   ```bash
-   git commit -m 'Add amazing feature'
-   ```
-6. Push to your fork:
-   ```bash
-   git push origin feature/amazing-feature
-   ```
-7. Open a Pull Request to the `experimental` branch
+See [CONTRIBUTING.md](CONTRIBUTING.md) for full contributor guidelines.
 
 ---
 
@@ -814,7 +723,7 @@ src/
 | **GUI Framework** | PyQt6 | Modern, native-looking interface |
 | **OCR Engine** | Tesseract 4.0+ | Local receipt text extraction |
 | **Image Processing** | Pillow (PIL) | Image manipulation and preprocessing |
-| **PDF Support** | pdf2image, pypdfium2 | PDF to image conversion |
+| **PDF Support** | PyMuPDF | PDF to image conversion |
 | **Storage** | JSON files | Simple, conflict-resistant persistence |
 | **Data Validation** | Python dataclasses | Type-safe expense records |
 
@@ -862,37 +771,17 @@ Traditional SQLite databases create sync conflicts in Dropbox when multiple user
 - **Receipt:** `YYYYMMDD_{vendor}_{payer}.{ext}`
   - Example: `20260305_Starbucks_JohnDoe.pdf`
 
-**Atomic Operations:**
-- Writes to temporary files first
-- Renames on success (atomic operation)
-- Rollback on failure (deletes partial writes)
-- No data corruption possible
+**Crash-Safe Write Order:**
+- Receipt file is copied first (orphan receipts are harmless)
+- JSON metadata is written after receipt is safely stored
+- On failure, partial writes are cleaned up
+- UUID-based identity survives file renames during edits
 
 ---
 
 ## 📄 License
 
-MIT License
-
-Copyright (c) 2026 PayPT Team
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 ---
 
@@ -909,7 +798,7 @@ SOFTWARE.
 
 - **Repository:** [github.com/SAltruda/payPT](https://github.com/SAltruda/payPT)
 - **Issues:** [Report bugs and feature requests](https://github.com/SAltruda/payPT/issues)
-- **Branch:** `experimental` (active development)
+- **Branch:** `master` (active development)
 
 ---
 
@@ -945,7 +834,7 @@ SOFTWARE.
 
 **Made with ❤️ for expense tracking simplicity**
 
-*Version: Experimental (PyQt6 Branch)*
+*Version: 0.1.0-alpha*
 *Last Updated: March 2026*
 
 ---

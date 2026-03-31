@@ -1,14 +1,41 @@
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
-dist/
-build/
 *.egg
 .eggs/
+dist/
+build/
+*.spec
+
+# Virtual environments
 venv/
 .venv/
-*.spec
+ENV/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS clutter
 .DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# App runtime config (user-specific)
 config.json
+
+# Claude Code internals
 .claude/settings.local.json

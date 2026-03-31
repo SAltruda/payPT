@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from pathlib import Path
 
-from PyQt6.QtCore import QThread, Qt, pyqtSignal
+from PyQt6.QtCore import QDate, Qt, QThread, pyqtSignal
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 from PyQt6.QtWidgets import (
     QComboBox,
     QDateEdit,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -17,13 +18,9 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QProgressBar,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
-    QFileDialog,
 )
-from PyQt6.QtCore import QDate, QUrl
-from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QPixmap
 
 from src.models.expense import Expense, OCRResult, PaymentMethod
 from src.ocr.engine import OCREngine

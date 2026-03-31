@@ -16,7 +16,6 @@ from src.storage.storage_manager import (
     sanitize_filename,
 )
 
-
 # --- Fixtures ---
 
 @pytest.fixture
@@ -162,6 +161,20 @@ class TestStorageManagerSave:
         receipt_path = storage._receipts_dir() / saved.receipt_filename
         assert receipt_path.read_bytes() == b"fake image data"
 
+    def test_save_rolls_back_receipt_when_json_write_fails(
+        self,
+        storage: StorageManager,
+        sample_receipt: Path,
+    ):
+        expense = make_expense()
+
+        with patch("src.storage.storage_manager.json.dump", side_effect=OSError("disk full")):
+            with pytest.raises(OSError, match="disk full"):
+                storage.save_expense(expense, sample_receipt)
+
+        assert list(storage._data_dir().glob("*.json")) == []
+        assert list(storage._receipts_dir().iterdir()) == []
+
 
 class TestStorageManagerLoad:
     def test_load_all_returns_saved(self, storage: StorageManager, sample_receipt: Path):
@@ -199,7 +212,7 @@ class TestStorageManagerUpdate:
 
         updated = Expense.from_dict(saved.to_dict())
         updated.description = "New description"
-        result = storage.update_expense(saved, updated)
+        storage.update_expense(saved, updated)
 
         loaded = storage.load_all()
         assert len(loaded) == 1
@@ -241,6 +254,54 @@ class TestStorageManagerUpdate:
         # New receipt exists with correct extension
         assert result.receipt_filename.endswith(".png")
         assert (storage._receipts_dir() / result.receipt_filename).read_bytes() == b"new image data"
+
+    def test_update_renamed_receipt_rolls_back_when_json_write_fails(
+        self,
+        storage: StorageManager,
+        sample_receipt: Path,
+    ):
+        expense = make_expense()
+        saved = storage.save_expense(expense, sample_receipt)
+
+        old_json = saved.json_filename
+        old_receipt = saved.receipt_filename
+
+        updated = Expense.from_dict(saved.to_dict())
+        updated.vendor = "New Vendor"
+
+        with patch("src.storage.storage_manager.json.dump", side_effect=OSError("disk full")):
+            with pytest.raises(OSError, match="disk full"):
+                storage.update_expense(saved, updated)
+
+        assert (storage._data_dir() / old_json).exists()
+        assert (storage._receipts_dir() / old_receipt).exists()
+        assert not any("new-vendor" in path.name for path in storage._data_dir().glob("*.json"))
+        assert not any("new-vendor" in path.name for path in storage._receipts_dir().iterdir())
+
+    def test_update_new_receipt_rolls_back_when_json_write_fails(
+        self,
+        storage: StorageManager,
+        sample_receipt: Path,
+        tmp_path: Path,
+    ):
+        expense = make_expense()
+        saved = storage.save_expense(expense, sample_receipt)
+
+        old_json = saved.json_filename
+        old_receipt = saved.receipt_filename
+
+        new_receipt = tmp_path / "new_receipt.png"
+        new_receipt.write_bytes(b"new image data")
+
+        updated = Expense.from_dict(saved.to_dict())
+
+        with patch("src.storage.storage_manager.json.dump", side_effect=OSError("disk full")):
+            with pytest.raises(OSError, match="disk full"):
+                storage.update_expense(saved, updated, new_receipt=new_receipt)
+
+        assert (storage._data_dir() / old_json).exists()
+        assert (storage._receipts_dir() / old_receipt).exists()
+        assert list(storage._receipts_dir().glob("*.png")) == []
 
 
 class TestStorageManagerDelete:

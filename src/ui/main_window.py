@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QApplication,
@@ -39,7 +38,7 @@ class MainWindow(QMainWindow):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        self.setWindowTitle("PayPT v1.0.0 — Expense Tracker")
+        self.setWindowTitle("PayPT v0.1.0 — Expense Tracker")
         self.setMinimumSize(1000, 600)
 
         # Menu bar

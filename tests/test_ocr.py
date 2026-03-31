@@ -4,11 +4,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from src.ocr.extractor import FieldExtractor
 from src.ocr.preprocessor import ImagePreprocessor
-
 
 # --- FieldExtractor Tests ---
 
@@ -200,6 +199,7 @@ class TestImagePreprocessor:
 
 # --- OCREngine Integration Test ---
 
+@pytest.mark.ocr_integration
 class TestOCREngineIntegration:
     """Integration tests that require Tesseract to be installed."""
 

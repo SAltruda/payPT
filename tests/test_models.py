@@ -70,8 +70,8 @@ class TestExpense:
         d = expense.to_dict()
         expected_keys = {
             "id", "payer_name", "transaction_date", "amount", "currency",
-            "vendor", "description", "payment_method", "receipt_filename",
-            "json_filename", "created_at", "updated_at",
+            "vendor", "description", "payment_method", "category",
+            "receipt_filename", "json_filename", "created_at", "updated_at",
         }
         assert set(d.keys()) == expected_keys
 

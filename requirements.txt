@@ -1,3 +1,6 @@
+# Runtime dependencies — sourced from pyproject.toml [project.dependencies]
+# This file exists for convenience (pip install -r requirements.txt).
+# The canonical source of truth is pyproject.toml.
 PyQt6>=6.6.0
 pytesseract>=0.3.10
 Pillow>=10.0.0

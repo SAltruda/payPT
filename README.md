@@ -1,3 +1,5 @@
+<img width="1584" height="672" alt="Gemini_Generated_Image_h1mlt9h1mlt9h1ml" src="https://github.com/user-attachments/assets/6a2eb3af-3127-424b-ab05-338ae2fa1135" />
+
 # PayPT
 
 **Local-first desktop expense tracker with OCR.**

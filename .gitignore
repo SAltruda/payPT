@@ -41,3 +41,28 @@ config.json
 
 # Claude Code internals
 .claude/
+
+# PayPT runtime user data — never commit
+data/
+receipts/
+
+# Secrets / credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+secrets.*
+credentials.*
+
+# Extra caches
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Editor backups / scratch
+*.bak
+*.orig
+scratch/
+tmp/

@@ -11,9 +11,16 @@ Drop a receipt, extract the data, store it as JSON in a synced folder. No server
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-<!-- TODO: add screenshots
-![Main Window](docs/screenshots/main-window.png)
--->
+## Screenshots
+
+| | |
+|---|---|
+| ![Main window](docs/screenshots/main-window.png) | ![OCR extraction](docs/screenshots/ocr-extraction.png) |
+| *Main window — add a new expense* | *OCR auto-fills date, amount, vendor* |
+| ![History table](docs/screenshots/history-table.png) | ![Advanced filters](docs/screenshots/advanced-filters.png) |
+| *History with global search* | *Advanced filters and export* |
+| ![Summary report](docs/screenshots/summary-report.png) | ![Dark mode](docs/screenshots/dark-mode.png) |
+| *Summary report dialog* | *Dark mode (View → 🌙 Dark Mode)* |
 
 ---
 

@@ -7,8 +7,8 @@ __pycache__/
 .eggs/
 dist/
 build/
-# PyInstaller spec is tracked (paypt.spec); ignore generated ones
 *.manifest
+*.spec
 *.spec.bak
 
 # Virtual environments
@@ -40,4 +40,4 @@ Thumbs.db
 config.json
 
 # Claude Code internals
-.claude/settings.local.json
+.claude/

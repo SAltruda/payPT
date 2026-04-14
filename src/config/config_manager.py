@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import sys
+import tempfile
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
+from src.version import APP_NAME, APP_VERSION
 
-APP_NAME = "PayPT"
-APP_VERSION = "0.1.0"
+logger = logging.getLogger(__name__)
 
 
 class ConfigManager:
@@ -59,15 +59,24 @@ class ConfigManager:
             json.dump(data, f, indent=2)
         logger.info("Config saved to %s", self._config_path)
 
-    def get_dropbox_path(self) -> Path:
+    def get_dropbox_path(self) -> Path | None:
         config = self.load()
-        return Path(config.get("dropbox_path", ""))
+        raw_path = str(config.get("dropbox_path", "")).strip()
+        if not raw_path:
+            return None
+        return Path(raw_path).expanduser()
 
     def get_data_dir(self) -> Path:
-        return self.get_dropbox_path() / "data"
+        dropbox_path = self.get_dropbox_path()
+        if dropbox_path is None:
+            raise ValueError("Dropbox path is not configured")
+        return dropbox_path / "data"
 
     def get_receipts_dir(self) -> Path:
-        return self.get_dropbox_path() / "receipts"
+        dropbox_path = self.get_dropbox_path()
+        if dropbox_path is None:
+            raise ValueError("Dropbox path is not configured")
+        return dropbox_path / "receipts"
 
     def ensure_dirs(self) -> None:
         self.get_data_dir().mkdir(parents=True, exist_ok=True)
@@ -85,3 +94,30 @@ class ConfigManager:
         config["dark_mode"] = enabled
         dropbox_path = config.get("dropbox_path", "")
         self.save(dropbox_path, enabled)
+
+    @staticmethod
+    def validate_storage_path(path: str | Path | None) -> tuple[bool, str]:
+        """Validate that the selected storage folder exists and is writable."""
+        if path is None:
+            return False, "No storage folder is configured."
+
+        candidate = Path(path).expanduser()
+        if str(candidate).strip() == "":
+            return False, "No storage folder is configured."
+        if not candidate.exists():
+            return False, "The selected folder does not exist."
+        if not candidate.is_dir():
+            return False, "The selected path is not a folder."
+
+        try:
+            data_dir = candidate / "data"
+            receipts_dir = candidate / "receipts"
+            data_dir.mkdir(parents=True, exist_ok=True)
+            receipts_dir.mkdir(parents=True, exist_ok=True)
+
+            with tempfile.NamedTemporaryFile(dir=data_dir, prefix=".paypt_write_test_", delete=True):
+                pass
+        except OSError as exc:
+            return False, f"PayPT cannot write to this folder: {exc}"
+
+        return True, ""

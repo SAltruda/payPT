@@ -1,4 +1,4 @@
-"""PayPT — Local-First Expense Tracker."""
+"""Application entry point used by installed launches and local development."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ from PyQt6.QtWidgets import QApplication
 from src.config.config_manager import ConfigManager
 from src.ocr.engine import OCREngine
 from src.storage.storage_manager import StorageManager
-from src.ui.dialogs import show_path_missing, show_tesseract_missing
+from src.ui.dialogs import show_path_invalid, show_tesseract_missing
 from src.ui.main_window import MainWindow
 from src.ui.setup_dialog import SetupDialog
+from src.version import APP_NAME
 
 logger = logging.getLogger("paypt")
 
@@ -33,7 +34,6 @@ def setup_logging(config: ConfigManager) -> None:
     root.setLevel(logging.DEBUG)
     root.addHandler(handler)
 
-    # Also log to stderr at INFO level
     console = logging.StreamHandler()
     console.setLevel(logging.INFO)
     console.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
@@ -42,19 +42,17 @@ def setup_logging(config: ConfigManager) -> None:
 
 def main() -> None:
     app = QApplication(sys.argv)
-    app.setApplicationName("PayPT")
+    app.setApplicationName(APP_NAME)
 
     config = ConfigManager()
     setup_logging(config)
-    logger.info("PayPT starting")
+    logger.info("%s starting", APP_NAME)
 
-    # Check Tesseract
     if not OCREngine.check_tesseract():
         logger.error("Tesseract OCR not found")
         show_tesseract_missing(None)
         sys.exit(1)
 
-    # First launch setup
     if config.is_first_launch():
         dialog = SetupDialog()
         if dialog.exec():
@@ -65,11 +63,12 @@ def main() -> None:
             logger.info("First launch setup cancelled")
             sys.exit(0)
 
-    # Validate Dropbox path
     dropbox_path = config.get_dropbox_path()
-    if not dropbox_path.is_dir():
-        logger.warning("Dropbox path missing: %s", dropbox_path)
-        if show_path_missing(None, str(dropbox_path)):
+    path_valid, path_error = config.validate_storage_path(dropbox_path)
+    if not path_valid:
+        display_path = str(dropbox_path) if dropbox_path is not None else "(not configured)"
+        logger.warning("Storage path unavailable: %s (%s)", display_path, path_error)
+        if show_path_invalid(None, display_path, path_error):
             dialog = SetupDialog()
             if dialog.exec():
                 config.save(dialog.selected_path)
@@ -79,17 +78,11 @@ def main() -> None:
         else:
             sys.exit(0)
 
-    # Create services
     storage = StorageManager(config)
     ocr_engine = OCREngine()
 
-    # Show main window
     window = MainWindow(config, storage, ocr_engine)
     window.show()
 
-    logger.info("PayPT ready")
+    logger.info("%s ready", APP_NAME)
     sys.exit(app.exec())
-
-
-if __name__ == "__main__":
-    main()

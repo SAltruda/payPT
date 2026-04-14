@@ -75,6 +75,8 @@ class ExpenseForm(QWidget):
         self._receipt_path: Path | None = None
         self._editing_expense: Expense | None = None
         self._ocr_worker: OCRWorker | None = None
+        self._active_ocr_workers: list[OCRWorker] = []
+        self._ocr_request_id = 0
         self._init_ui()
 
     def _init_ui(self) -> None:
@@ -97,6 +99,7 @@ class ExpenseForm(QWidget):
 
         # Browse button
         browse_btn = QPushButton("Browse...")
+        browse_btn.setText("Select Receipt...")
         browse_btn.clicked.connect(self._on_browse)
         upload_layout.addWidget(browse_btn)
         self._browse_btn = browse_btn
@@ -178,7 +181,7 @@ class ExpenseForm(QWidget):
         # --- Buttons ---
         btn_layout = QHBoxLayout()
 
-        self._commit_btn = QPushButton("Commit")
+        self._commit_btn = QPushButton("Submit")
         self._commit_btn.setStyleSheet("QPushButton { background: #2196F3; color: white; padding: 8px 16px; border-radius: 4px; }")
         self._commit_btn.clicked.connect(self._on_commit)
         btn_layout.addWidget(self._commit_btn)
@@ -259,10 +262,9 @@ class ExpenseForm(QWidget):
     # --- OCR ---
 
     def _start_ocr(self, path: Path) -> None:
-        # Cancel any running OCR worker before starting a new one
-        if self._ocr_worker is not None and self._ocr_worker.isRunning():
-            self._ocr_worker.quit()
-            self._ocr_worker.wait(3000)
+        # Advance the request id so any older in-flight OCR work becomes stale.
+        self._invalidate_pending_ocr()
+        request_id = self._ocr_request_id
 
         self._receipt_path = path
         self._drop_zone.setText(f"📄 {path.name}")
@@ -277,16 +279,39 @@ class ExpenseForm(QWidget):
         # Notify receipt change
         self._notify_receipt_change(path)
 
-        self._ocr_worker = OCRWorker(self.ocr_engine, path)
-        self._ocr_worker.progress.connect(self._on_ocr_progress)
-        self._ocr_worker.completed.connect(self._on_ocr_complete)
-        self._ocr_worker.failed.connect(self._on_ocr_failed)
-        self._ocr_worker.start()
+        worker = OCRWorker(self.ocr_engine, path)
+        self._ocr_worker = worker
+        self._active_ocr_workers.append(worker)
+        worker.progress.connect(
+            lambda value, request_id=request_id: self._on_ocr_progress(request_id, value)
+        )
+        worker.completed.connect(
+            lambda result, request_id=request_id: self._on_ocr_complete(request_id, result)
+        )
+        worker.failed.connect(
+            lambda error, request_id=request_id: self._on_ocr_failed(request_id, error)
+        )
+        worker.finished.connect(
+            lambda request_id=request_id, worker=worker: self._on_ocr_finished(request_id, worker)
+        )
+        worker.start()
 
-    def _on_ocr_progress(self, value: int) -> None:
+    def _invalidate_pending_ocr(self) -> None:
+        """Invalidate any in-flight OCR result and reset OCR-related UI state."""
+        self._ocr_request_id += 1
+        self._progress_bar.setVisible(False)
+        self._browse_btn.setEnabled(True)
+
+    def _on_ocr_progress(self, request_id: int, value: int) -> None:
+        if request_id != self._ocr_request_id:
+            return
         self._progress_bar.setValue(value)
 
-    def _on_ocr_complete(self, result: OCRResult) -> None:
+    def _on_ocr_complete(self, request_id: int, result: OCRResult) -> None:
+        if request_id != self._ocr_request_id:
+            logger.info("Ignoring stale OCR result for request %d", request_id)
+            return
+
         self._progress_bar.setVisible(False)
         self._browse_btn.setEnabled(True)
 
@@ -313,11 +338,22 @@ class ExpenseForm(QWidget):
             sum(1 for f in [result.date, result.amount, result.currency, result.vendor] if f is not None),
         )
 
-    def _on_ocr_failed(self, error: str) -> None:
+    def _on_ocr_failed(self, request_id: int, error: str) -> None:
+        if request_id != self._ocr_request_id:
+            logger.info("Ignoring stale OCR error for request %d", request_id)
+            return
+
         self._progress_bar.setVisible(False)
         self._browse_btn.setEnabled(True)
         logger.error("OCR failed: %s", error)
         show_error_dialog(self, "OCR Error", f"Failed to process receipt:\n{error}")
+
+    def _on_ocr_finished(self, request_id: int, worker: OCRWorker) -> None:
+        """Clean up finished OCR workers without letting stale results affect the UI."""
+        self._active_ocr_workers = [active for active in self._active_ocr_workers if active is not worker]
+        if request_id == self._ocr_request_id and self._ocr_worker is worker:
+            self._ocr_worker = None
+        worker.deleteLater()
 
     # --- Description counter ---
 
@@ -371,7 +407,7 @@ class ExpenseForm(QWidget):
 
         return errors
 
-    # --- Commit (NEW state) ---
+    # --- Submit (NEW state) ---
 
     def _on_commit(self) -> None:
         errors = self.validate()
@@ -390,7 +426,7 @@ class ExpenseForm(QWidget):
 
         try:
             self.storage.save_expense(expense, self._receipt_path)
-            logger.info("Expense committed: %s", expense.json_filename)
+            logger.info("Expense submitted: %s", expense.json_filename)
             self.expense_saved.emit()
             self.clear_form()
         except OSError as e:
@@ -435,6 +471,7 @@ class ExpenseForm(QWidget):
 
     def load_expense(self, expense: Expense) -> None:
         """Populate form from existing expense for editing."""
+        self._invalidate_pending_ocr()
         self._editing_expense = expense
         self._receipt_path = self.storage.config.get_receipts_dir() / expense.receipt_filename
 
@@ -494,6 +531,7 @@ class ExpenseForm(QWidget):
     # --- Clear ---
 
     def clear_form(self) -> None:
+        self._invalidate_pending_ocr()
         self._date_edit.setDate(QDate.currentDate())
         self._amount_edit.clear()
         self._currency_edit.clear()

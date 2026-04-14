@@ -28,8 +28,22 @@ from src.models.expense import Expense
 from src.storage.storage_manager import StorageManager
 from src.ui.dialogs import show_delete_confirmation, show_error_dialog
 from src.ui.summary_dialog import SummaryDialog
+from src.version import main_window_title
 
 logger = logging.getLogger(__name__)
+
+
+class NumericTableWidgetItem(QTableWidgetItem):
+    """Table item that sorts by an explicit numeric value."""
+
+    def __init__(self, text: str, numeric_value: object) -> None:
+        super().__init__(text)
+        self._numeric_value = numeric_value
+
+    def __lt__(self, other: QTableWidgetItem) -> bool:
+        if isinstance(other, NumericTableWidgetItem):
+            return self._numeric_value < other._numeric_value
+        return super().__lt__(other)
 
 
 class HistoryTable(QWidget):
@@ -196,6 +210,9 @@ class HistoryTable(QWidget):
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setAlternatingRowColors(True)
         self._table.verticalHeader().setVisible(False)
+        self._table.setSortingEnabled(True)
+        self._table.itemDoubleClicked.connect(self._on_item_activated)
+        self._table.itemActivated.connect(self._on_item_activated)
 
         # Column widths
         header = self._table.horizontalHeader()
@@ -388,27 +405,30 @@ class HistoryTable(QWidget):
     def _display_expenses(self) -> None:
         """Display filtered expenses in the table."""
         filtered = self._apply_filters(self._expenses)
+        self._table.setSortingEnabled(False)
         self._table.setRowCount(0)
 
         # Update window title with filter count
         if len(filtered) < len(self._expenses):
             self.window().setWindowTitle(
-                f"PayPT v0.1.0 — Expense Tracker (Showing {len(filtered)} of {len(self._expenses)} expenses)"
+                main_window_title(f"(Showing {len(filtered)} of {len(self._expenses)} expenses)")
             )
         else:
             self.window().setWindowTitle(
-                f"PayPT v0.1.0 — Expense Tracker ({len(self._expenses)} expenses)"
+                main_window_title(f"({len(self._expenses)} expenses)")
             )
 
         for expense in filtered:
             row = self._table.rowCount()
             self._table.insertRow(row)
 
-            self._table.setItem(row, 0, QTableWidgetItem(expense.transaction_date))
+            date_item = QTableWidgetItem(expense.transaction_date)
+            date_item.setData(Qt.ItemDataRole.UserRole, expense)
+            self._table.setItem(row, 0, date_item)
             self._table.setItem(row, 1, QTableWidgetItem(expense.payer_name))
             self._table.setItem(row, 2, QTableWidgetItem(expense.vendor))
 
-            amount_item = QTableWidgetItem(str(expense.amount))
+            amount_item = NumericTableWidgetItem(str(expense.amount), expense.amount)
             amount_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self._table.setItem(row, 3, amount_item)
 
@@ -433,6 +453,21 @@ class HistoryTable(QWidget):
             action_layout.addWidget(delete_btn)
 
             self._table.setCellWidget(row, 8, action_widget)
+
+        self._table.setSortingEnabled(True)
+
+    def _on_item_activated(self, item: QTableWidgetItem) -> None:
+        """Open the selected expense when a row is activated."""
+        expense = self._expense_for_row(item.row())
+        if expense is not None:
+            self.edit_requested.emit(expense)
+
+    def _expense_for_row(self, row: int) -> Expense | None:
+        date_item = self._table.item(row, 0)
+        if date_item is None:
+            return None
+        expense = date_item.data(Qt.ItemDataRole.UserRole)
+        return expense if isinstance(expense, Expense) else None
 
     # --- Export ---
 
@@ -460,7 +495,7 @@ class HistoryTable(QWidget):
                 "Date": expense.transaction_date,
                 "Payer": expense.payer_name,
                 "Vendor": expense.vendor,
-                "Amount": float(expense.amount),
+                "Amount": str(expense.amount),
                 "Currency": expense.currency,
                 "Category": expense.category,
                 "Description": expense.description,

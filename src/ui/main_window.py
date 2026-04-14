@@ -18,6 +18,7 @@ from src.ui.history_table import HistoryTable
 from src.ui.new_expense_view import NewExpenseView
 from src.ui.sidebar import SidebarWidget
 from src.ui.themes import ThemeManager
+from src.version import main_window_title
 
 
 class MainWindow(QMainWindow):
@@ -38,7 +39,7 @@ class MainWindow(QMainWindow):
         self._init_ui()
 
     def _init_ui(self) -> None:
-        self.setWindowTitle("PayPT v0.1.0 — Expense Tracker")
+        self.setWindowTitle(main_window_title())
         self.setMinimumSize(1000, 600)
 
         # Menu bar
@@ -127,6 +128,7 @@ class MainWindow(QMainWindow):
         Args:
             expense: Expense to edit
         """
+        self._stacked_widget.setCurrentWidget(self._new_expense_view)
         self._sidebar.select_view("new_expense")
         self._new_expense_view.load_expense(expense)
         self.statusBar().showMessage(f"Editing: {expense.vendor}", 3000)

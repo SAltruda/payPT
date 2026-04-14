@@ -29,6 +29,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+class NumericTableWidgetItem(QTableWidgetItem):
+    """Table item that sorts by an explicit numeric value."""
+
+    def __init__(self, text: str, numeric_value: object) -> None:
+        super().__init__(text)
+        self._numeric_value = numeric_value
+
+    def __lt__(self, other: QTableWidgetItem) -> bool:
+        if isinstance(other, NumericTableWidgetItem):
+            return self._numeric_value < other._numeric_value
+        return super().__lt__(other)
+
+
 class SummaryDialog(QDialog):
     """Dialog displaying expense summaries and statistics."""
 
@@ -216,31 +229,40 @@ class SummaryDialog(QDialog):
             by_currency[expense.currency].append(expense.amount)
 
         # Calculate primary currency stats (use first currency or most common)
-        primary_currency = max(by_currency.keys(), key=lambda c: len(by_currency[c]))
-        amounts = by_currency[primary_currency]
+        if len(by_currency) == 1:
+            primary_currency = next(iter(by_currency))
+            amounts = by_currency[primary_currency]
 
-        total = sum(amounts)
-        count = len(amounts)
-        average = total / count if count > 0 else Decimal("0")
-        min_amount = min(amounts) if amounts else Decimal("0")
-        max_amount = max(amounts) if amounts else Decimal("0")
+            total = sum(amounts)
+            count = len(amounts)
+            average = total / count if count > 0 else Decimal("0")
+            min_amount = min(amounts) if amounts else Decimal("0")
+            max_amount = max(amounts) if amounts else Decimal("0")
 
-        self._total_label.setText(f"Total: {total:,.2f} {primary_currency}")
-        self._count_label.setText(f"Number of Expenses: {count}")
-        self._average_label.setText(f"Average: {average:,.2f} {primary_currency}")
-        self._min_label.setText(f"Smallest: {min_amount:,.2f} {primary_currency}")
-        self._max_label.setText(f"Largest: {max_amount:,.2f} {primary_currency}")
+            self._total_label.setText(f"Total: {total:,.2f} {primary_currency}")
+            self._count_label.setText(f"Number of Expenses: {count}")
+            self._average_label.setText(f"Average: {average:,.2f} {primary_currency}")
+            self._min_label.setText(f"Smallest: {min_amount:,.2f} {primary_currency}")
+            self._max_label.setText(f"Largest: {max_amount:,.2f} {primary_currency}")
+        else:
+            self._total_label.setText("Total: Mixed currencies - see breakdown below")
+            self._count_label.setText(
+                f"Number of Expenses: {len(expenses)} across {len(by_currency)} currencies"
+            )
+            self._average_label.setText("Average: unavailable across mixed currencies")
+            self._min_label.setText("Smallest: unavailable across mixed currencies")
+            self._max_label.setText("Largest: unavailable across mixed currencies")
 
         # Update currency breakdown
         self._currency_table.setRowCount(len(by_currency))
         for row, (currency, amounts) in enumerate(sorted(by_currency.items())):
             self._currency_table.setItem(row, 0, QTableWidgetItem(currency))
 
-            total_item = QTableWidgetItem(f"{sum(amounts):,.2f}")
+            total_item = NumericTableWidgetItem(f"{sum(amounts):,.2f}", sum(amounts))
             total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self._currency_table.setItem(row, 1, total_item)
 
-            count_item = QTableWidgetItem(str(len(amounts)))
+            count_item = NumericTableWidgetItem(str(len(amounts)), len(amounts))
             count_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self._currency_table.setItem(row, 2, count_item)
 
@@ -298,15 +320,12 @@ class SummaryDialog(QDialog):
         for row, (key, amounts) in enumerate(sorted_data):
             table.setItem(row, 0, QTableWidgetItem(key))
 
-            total_item = QTableWidgetItem(f"{sum(amounts):,.2f}")
+            total_item = NumericTableWidgetItem(f"{sum(amounts):,.2f}", sum(amounts))
             total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            # Store numeric value for sorting
-            total_item.setData(Qt.ItemDataRole.UserRole, float(sum(amounts)))
             table.setItem(row, 1, total_item)
 
-            count_item = QTableWidgetItem(str(len(amounts)))
+            count_item = NumericTableWidgetItem(str(len(amounts)), len(amounts))
             count_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            count_item.setData(Qt.ItemDataRole.UserRole, len(amounts))
             table.setItem(row, 2, count_item)
 
         table.resizeColumnsToContents()

@@ -2,10 +2,10 @@
 
 All notable changes to PayPT will be documented in this file.
 
-## [0.1.0-alpha] - 2026-03-30
+## [0.1.0] - 2026-04-13
 
 ### Added
-- PyQt6 desktop GUI with expense form and history table
+- PyQt6 GUI application with expense form and history table
 - Tesseract OCR pipeline for receipt data extraction (date, amount, currency, vendor)
 - File-per-entry JSON storage with Dropbox-friendly naming
 - Drag-and-drop and browse receipt upload (JPG, PNG, PDF)

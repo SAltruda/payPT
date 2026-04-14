@@ -13,6 +13,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from src.config.config_manager import ConfigManager
+
 
 class SetupDialog(QDialog):
     """First-launch dialog to select the Dropbox folder path."""
@@ -39,7 +41,7 @@ class SetupDialog(QDialog):
         self._path_input.setPlaceholderText("No folder selected...")
         path_layout.addWidget(self._path_input)
 
-        browse_btn = QPushButton("Browse...")
+        browse_btn = QPushButton("Select Folder...")
         browse_btn.clicked.connect(self._on_browse)
         path_layout.addWidget(browse_btn)
         layout.addLayout(path_layout)
@@ -61,14 +63,14 @@ class SetupDialog(QDialog):
         folder = QFileDialog.getExistingDirectory(self, "Select Dropbox Folder")
         if folder:
             self._path_input.setText(folder)
-            path = Path(folder)
-            if path.is_dir():
-                self._status_label.setText("✓ Valid folder selected")
+            is_valid, message = ConfigManager.validate_storage_path(Path(folder))
+            if is_valid:
+                self._status_label.setText("✓ Folder is writable and ready for PayPT")
                 self._status_label.setStyleSheet("color: green;")
                 self._button_box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
                 self.selected_path = folder
             else:
-                self._status_label.setText("✗ Invalid folder")
+                self._status_label.setText(f"✗ {message}")
                 self._status_label.setStyleSheet("color: red;")
                 self._button_box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
 

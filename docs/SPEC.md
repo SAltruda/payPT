@@ -1,72 +1,88 @@
-# Specification: Local-First Expense Tracker (Dropbox Integrated)
+# Specification: Local-First Expense Tracker
 
 ## 1. Project Overview
-Develop a standalone desktop application for internal company expense tracking. The system must operate entirely locally, using local resources for OCR and data management. Data is persisted to a shared Dropbox folder to allow for "distributed" storage without a centralized server.
 
-## 2. Core Architecture & Constraints
-- **Deployment:** Standalone desktop executable (Windows/macOS).
-- **Offline-First:** 100% of the logic must run without an internet connection.
-- **No Cloud APIs:** OCR must be performed using local libraries (e.g., Tesseract OCR). No external API calls (Google Vision, AWS Textract, etc.) are permitted.
-- **No Authentication:** The system relies on "Trust-Based" entry. Users identify themselves by typing their name per submission.
-- **Storage:** All data and files must be saved to a specific local directory synced via Dropbox.
+A Python desktop application for expense tracking. The system operates entirely locally, using Tesseract OCR for receipt scanning and plain JSON files for storage. Data lives in a user-chosen folder (typically Dropbox/Google Drive/OneDrive) for team sharing without a centralized server.
+
+## 2. Core Architecture
+
+- **Deployment:** Python application (clone + run). Desktop bundles deferred to a future release.
+- **Offline-first:** 100% of logic runs without an internet connection.
+- **No cloud APIs:** OCR is performed locally via Tesseract. No external API calls.
+- **No authentication:** Trust-based entry. Users identify themselves by typing their name.
+- **Storage:** All data and receipt files saved to a user-configured local directory.
 
 ## 3. Data Schema
-Each record must contain:
-- **Payer Name:** (String) Manual input.
-- **Transaction Date:** (Date) Extracted by OCR, user-validated.
-- **Amount:** (Decimal) Extracted by OCR, user-validated.
-- **Currency:** (String/ISO) Extracted by OCR, user-validated.
-- **Vendor:** (String) Extracted by OCR, user-validated.
-- **Description:** (String) Manual input. **Constraint: Max 50 characters.**
-- **Payment Method:** (Enum) Selection: `Company Credit Card`, `Bank Account`, `Personal Card`.
-- **Receipt Image:** (File Path) Reference to the local file.
+
+Each expense record contains:
+
+| Field | Type | Source |
+|-------|------|--------|
+| Payer Name | String | Manual input |
+| Transaction Date | Date | OCR-extracted, user-validated |
+| Amount | Decimal | OCR-extracted, user-validated |
+| Currency | String (ISO) | OCR-extracted, user-validated |
+| Vendor | String | OCR-extracted, user-validated |
+| Description | String (max 50 chars) | Manual input |
+| Payment Method | Enum | Selection: Company Credit Card, Bank Account, Personal Card |
+| Category | String | Selection from 11 predefined + custom |
+| Receipt Image | File path | Reference to local file |
 
 ## 4. Functional Workflow
-1. **Upload:** User selects/drags a receipt (PDF, JPG, PNG).
-2. **Local OCR:** System processes the image locally to extract Date, Amount, Currency, and Vendor.
-3. **Data Entry:** User reviews extracted data and manually enters:
-   - Their Name.
-   - The Item Description (Max 50 chars).
-   - The Payment Method.
-4. **Validation:** System ensures a receipt is attached and all fields are filled.
-5. **Commit:** - Rename the receipt file to: `YYYY-MM-DD_[Vendor]_[PayerName].ext`.
-   - Move the file to the `receipts/` sub-folder in the Dropbox directory.
-   - Append data to the local database/log.
 
-## 4.5 Edit/Delete Workflow
-1. **View History:** Users can see all past submissions in the history table.
-2. **Edit Entry:** Clicking a history entry loads it into the form for modification.
-3. **Update Data:** User modifies fields and clicks update/save.
-4. **File Management:**
-   - If vendor/payer/date changes, rename both JSON and receipt files accordingly.
-   - If receipt is replaced, delete old receipt and save new one.
-5. **Delete Entry:** User can delete an expense, which removes both JSON and receipt files.
-6. **Refresh:** History table updates to reflect changes immediately.
+### Adding an expense
+1. User uploads a receipt (PDF, JPG, PNG) via drag-and-drop or file picker
+2. Tesseract OCR extracts date, amount, currency, vendor
+3. User reviews extracted data and enters payer name, description, payment method, category
+4. System validates all required fields and receipt attachment
+5. On submit: receipt is renamed and moved to `receipts/`, JSON record is created in `data/`
 
-## 5. Technical Implementation Details
+### Editing / Deleting
+1. User selects an entry from the history table
+2. Entry loads into the form for modification
+3. On update: files are renamed if key fields changed, receipt replaced if a new one is uploaded
+4. On delete: both JSON and receipt files are removed
 
-### 5.1 Storage Strategy (Conflict Prevention)
-Since the software is used by multiple people via Dropbox, a single SQLite database file may cause "Sync Conflicts."
-**Requirement:** Implement a "File-per-Entry" approach:
-- Save each submission as an individual `.json` file in a `data/` folder.
-- The filename should be unique: `{timestamp}_{vendor}_{payer_name}.json`.
-- Receipt files should be named: `YYYY-MM-DD_[Vendor]_[PayerName].ext`.
-- The Application UI should aggregate these JSON files into a single view for the user to see history.
+## 5. Technical Details
+
+### 5.1 Storage (File-per-Entry)
+
+Each expense is stored as an individual JSON file to prevent sync conflicts when multiple users share a folder via Dropbox.
+
+- JSON filename: `{timestamp}_{vendor}_{payer}.json`
+- Receipt filename: `YYYY-MM-DD_{vendor}_{payer}.ext`
+- The UI aggregates all JSON files into a single history view
 
 ### 5.2 OCR Engine
-- Use **Tesseract OCR** (or a similar C++/Python local library).
-- The OCR engine must be bundled within the application installer so the user does not need to install dependencies.
 
-### 5.3 UI Requirements
-- Single-screen interface.
-- Progress bar for local OCR processing.
-- Live character counter for the "Description" field (max 50).
-- Simple "History" table showing previous entries by reading the shared JSON files.
+- Tesseract OCR (external system dependency)
+- Startup validation checks for Tesseract and shows install instructions if missing
+- OCR is assistive: manual entry is always available as fallback
 
-## 6. Definition of Done
-- [ ] Application runs locally without any internet pings.
-- [ ] OCR successfully identifies and pre-fills at least 3 of 4 fields (Date, Amount, Currency, Vendor).
-- [ ] Files are saved with the correct naming convention: `{timestamp}_{vendor}_{payer}.json` and `YYYY-MM-DD_[Vendor]_[Payer].ext`.
-- [ ] Data is stored in a format that avoids Dropbox sync conflicts (file-per-entry).
-- [ ] No "Login" or "Admin" roles exist; all features are open to all users.
-- [ ] Users can edit and delete existing expense entries.
+### 5.3 UI
+
+- PyQt6 desktop interface with tabbed sidebar navigation
+- Progress bar during OCR processing
+- Character counter on the description field (max 50)
+- History table with global search, advanced filters, and sorting
+- CSV/Excel export of filtered results
+- Monthly/yearly summary reports
+- Dark mode toggle (persisted)
+- Receipt preview (inline image/PDF viewing)
+
+## 6. Implemented Features (v0.1.0)
+
+- [x] Runs locally without internet
+- [x] OCR extracts 3-4 fields (date, amount, currency, vendor) from receipts
+- [x] Correct file naming: `{timestamp}_{vendor}_{payer}.json` and `YYYY-MM-DD_{vendor}_{payer}.ext`
+- [x] File-per-entry storage avoids sync conflicts
+- [x] No login or admin roles
+- [x] Full CRUD (create, edit, delete)
+- [x] Advanced filtering and global search
+- [x] CSV and Excel export
+- [x] Monthly/yearly summary reports
+- [x] Receipt preview
+- [x] Category system (11 predefined + custom)
+- [x] Dark mode
+- [x] Duplicate detection
+- [x] Sync conflict detection

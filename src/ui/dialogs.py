@@ -39,13 +39,26 @@ def show_tesseract_missing(parent: QWidget | None) -> None:
     QMessageBox.critical(
         parent,
         "Tesseract OCR Not Found",
-        "Tesseract OCR is required but was not found on your system.\n\n"
+        "Tesseract OCR is an external system requirement and was not found.\n\n"
         "Install it:\n"
         "  macOS:   brew install tesseract\n"
         "  Windows: choco install tesseract\n"
         "  Linux:   sudo apt install tesseract-ocr\n\n"
-        "Then restart PayPT.",
+        "Make sure the `tesseract` command is available on your PATH, then restart PayPT.",
     )
+
+
+def show_path_invalid(parent: QWidget | None, path: str, reason: str) -> bool:
+    """Show invalid storage path details. Returns True if user wants to reconfigure."""
+    result = QMessageBox.warning(
+        parent,
+        "Storage Folder Unavailable",
+        f"The configured storage folder cannot be used:\n{path}\n\nReason:\n{reason}\n\n"
+        "Would you like to select a different folder?",
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        QMessageBox.StandardButton.Yes,
+    )
+    return result == QMessageBox.StandardButton.Yes
 
 
 def show_path_missing(parent: QWidget | None, path: str) -> bool:

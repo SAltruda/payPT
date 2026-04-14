@@ -131,5 +131,7 @@ class SidebarWidget(QWidget):
         """
         if view_name == "new_expense":
             self._new_expense_btn.setChecked(True)
+            self.view_changed.emit("new_expense")
         elif view_name == "history":
             self._history_btn.setChecked(True)
+            self.view_changed.emit("history")

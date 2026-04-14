@@ -57,6 +57,10 @@ class TestConfigManager:
         config.save("/my/dropbox")
         assert config.get_dropbox_path() == Path("/my/dropbox")
 
+    def test_get_dropbox_path_returns_none_when_unset(self, tmp_path: Path):
+        config = self._make_config(tmp_path)
+        assert config.get_dropbox_path() is None
+
     def test_get_data_dir(self, tmp_path: Path):
         config = self._make_config(tmp_path)
         config.save("/my/dropbox")
@@ -79,3 +83,15 @@ class TestConfigManager:
         path = ConfigManager._get_config_dir()
         assert isinstance(path, Path)
         assert str(path) != ""
+
+    def test_validate_storage_path_accepts_writable_directory(self, tmp_path: Path):
+        valid, reason = ConfigManager.validate_storage_path(tmp_path)
+        assert valid is True
+        assert reason == ""
+        assert (tmp_path / "data").is_dir()
+        assert (tmp_path / "receipts").is_dir()
+
+    def test_validate_storage_path_rejects_missing_directory(self, tmp_path: Path):
+        valid, reason = ConfigManager.validate_storage_path(tmp_path / "missing")
+        assert valid is False
+        assert "does not exist" in reason

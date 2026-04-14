@@ -24,10 +24,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Install Qt system libraries (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon-x11-0 libdbus-1-3
+
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
       - name: Run unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: pytest -m "not ocr_integration" -v
 
   ocr:
@@ -46,9 +52,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Tesseract (Ubuntu)
+      - name: Install Tesseract + Qt libs (Ubuntu)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr libegl1 libxkbcommon-x11-0 libdbus-1-3
 
       - name: Install Tesseract (macOS)
         if: runner.os == 'macOS'
@@ -58,6 +64,8 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Run OCR integration tests
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: pytest -m ocr_integration -v
 
   lint:

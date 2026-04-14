@@ -2,15 +2,15 @@
 
 ## 1. Project Overview
 
-A Python desktop application for expense tracking. The system operates entirely locally, using Tesseract OCR for receipt scanning and plain JSON files for storage. Data lives in a user-chosen folder (typically Dropbox/Google Drive/OneDrive) for team sharing without a centralized server.
+A Python desktop application for expense tracking. The system operates entirely locally, using Tesseract OCR for receipt scanning and plain JSON files for storage. Data lives in a user-chosen synced folder (Dropbox, Google Drive, OneDrive, iCloud Drive, or a plain local directory) for optional team sharing without a centralized server.
 
 ## 2. Core Architecture
 
-- **Deployment:** Python application (clone + run). Desktop bundles deferred to a future release.
+- **Deployment:** Installable Python package (`pip install .` exposes a `paypt` launcher). The `scripts/setup.sh` / `scripts/setup.bat` helpers wrap this for new users. Platform-native desktop bundles are deferred to a future release.
 - **Offline-first:** 100% of logic runs without an internet connection.
 - **No cloud APIs:** OCR is performed locally via Tesseract. No external API calls.
 - **No authentication:** Trust-based entry. Users identify themselves by typing their name.
-- **Storage:** All data and receipt files saved to a user-configured local directory.
+- **Storage:** All data and receipt files saved to a user-configured local directory (typically inside a cloud-synced folder).
 
 ## 3. Data Schema
 
@@ -47,7 +47,7 @@ Each expense record contains:
 
 ### 5.1 Storage (File-per-Entry)
 
-Each expense is stored as an individual JSON file to prevent sync conflicts when multiple users share a folder via Dropbox.
+Each expense is stored as an individual JSON file to prevent sync conflicts when multiple users share a folder via a sync provider (Dropbox, Google Drive, OneDrive, iCloud Drive, etc.).
 
 - JSON filename: `{timestamp}_{vendor}_{payer}.json`
 - Receipt filename: `YYYY-MM-DD_{vendor}_{payer}.ext`
@@ -55,20 +55,15 @@ Each expense is stored as an individual JSON file to prevent sync conflicts when
 
 ### 5.2 OCR Engine
 
-- Tesseract OCR (external system dependency)
-- Startup validation checks for Tesseract and shows install instructions if missing
-- OCR is assistive: manual entry is always available as fallback
+- Tesseract OCR is a **mandatory external system dependency**. PayPT validates Tesseract availability during startup and exits with an install-instructions dialog if it is missing.
+- Once the app has launched, OCR is *assistive within the expense form*: if extraction returns low-confidence or empty fields for a given receipt, the user can always fill them in manually.
 
 ### 5.3 UI
 
-- PyQt6 desktop interface with tabbed sidebar navigation
-- Progress bar during OCR processing
-- Character counter on the description field (max 50)
-- History table with global search, advanced filters, and sorting
-- CSV/Excel export of filtered results
-- Monthly/yearly summary reports
-- Dark mode toggle (persisted)
-- Receipt preview (inline image/PDF viewing)
+- PyQt6 desktop interface with a vertical navigation rail on the left (rotated labels) switching between two primary views: **New Expense** and **History**.
+- **New Expense** view: receipt upload area (drag-and-drop or file picker) with inline receipt preview, progress bar during OCR, and an expense form with a 50-character description counter.
+- **History** view: table of all expenses with global search, expandable "Advanced Filters" panel (payer, vendor, date range, amount range, currency, category, payment method), sorting, row-level Edit/Delete actions, CSV/Excel export, and a Summary Report dialog (monthly/yearly breakdowns by category, payer, vendor, payment method).
+- Dark mode toggle in the View menu (persisted in user config).
 
 ## 6. Implemented Features (v0.1.0)
 

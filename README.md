@@ -29,9 +29,9 @@ Drop a receipt, extract the data, store it as JSON in a synced folder. No server
 ### Prerequisites
 
 - **Python 3.10+** ([download](https://www.python.org/downloads/))
-- **Tesseract OCR 4.0+** (needed for receipt scanning)
+- **Tesseract OCR 4.0+** -- **mandatory**; PayPT exits at startup if it is not on your PATH.
 
-Install Tesseract for your OS:
+Install Tesseract for your OS before running the setup script:
 
 | OS | Command |
 |----|---------|
@@ -65,12 +65,14 @@ If you prefer to set things up yourself:
 git clone https://github.com/SAltruda/payPT.git
 cd payPT
 python3 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
+source .venv/bin/activate
+# Windows (PowerShell):  .\.venv\Scripts\Activate.ps1
+# Windows (cmd.exe):     .venv\Scripts\activate.bat
 pip install .
 paypt
 ```
 
-On first launch, PayPT asks you to pick a folder for expense data (ideally inside Dropbox/Google Drive/OneDrive for team sharing).
+On first launch, PayPT asks you to pick a folder for expense data. Any synced folder works -- Dropbox, Google Drive, OneDrive, iCloud Drive -- or a plain local directory if you don't need team sharing.
 
 ---
 
@@ -167,8 +169,8 @@ PayPT/
 ├── scripts/                # Setup scripts (setup.sh, setup.bat)
 ├── docs/                   # Specification and roadmap
 ├── .github/                # CI workflows, issue templates
-├── pyproject.toml          # Package metadata and dependencies
-├── requirements.txt        # Dependency list
+├── pyproject.toml          # Package metadata and dependencies (source of truth)
+├── requirements.txt        # Convenience mirror of pyproject.toml runtime deps
 └── LICENSE
 ```
 
@@ -231,8 +233,9 @@ pip install -e ".[dev]"
 
 ```bash
 paypt                              # run the app
-pytest                             # unit tests
-pytest -m ocr_integration         # OCR tests (requires Tesseract)
+pytest                             # fast unit tests (OCR tests excluded by default)
+pytest -m ocr_integration          # OCR tests only (requires Tesseract)
+pytest -m ""                       # full suite: unit + OCR
 ruff check .                       # lint
 ```
 

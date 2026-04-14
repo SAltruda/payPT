@@ -28,12 +28,13 @@ python -m paypt
 ## Running Tests
 
 ```bash
-pytest                          # unit tests only
-pytest -m ocr_integration      # OCR tests (requires Tesseract)
-pytest -v                       # all tests, verbose
+pytest                          # fast unit tests (OCR excluded by default)
+pytest -m ocr_integration       # OCR tests only (requires Tesseract)
+pytest -m ""                    # full suite: unit + OCR
 ```
 
-All tests must pass before submitting a PR.
+`pytest` (the default) must pass before submitting a PR. Run the OCR suite
+locally if your change touches `src/ocr/` or the OCR integration path.
 
 ## Linting
 

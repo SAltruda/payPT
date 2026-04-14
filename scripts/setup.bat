@@ -35,17 +35,18 @@ exit /b 1
 echo [PayPT] Found Python %PY_VER% (%PYTHON%)
 
 :: ── Check Tesseract ───────────────────────────────────────────
+:: Tesseract is a mandatory runtime dependency — PayPT exits on startup if missing.
 where tesseract >nul 2>&1
 if errorlevel 1 (
-    echo [PayPT] WARNING: Tesseract OCR not found. OCR features will not work.
+    echo [PayPT] ERROR: Tesseract OCR not found. PayPT requires Tesseract at launch.
     echo.
-    echo Install Tesseract:
+    echo Install Tesseract, then re-run this script:
     echo   Download from: https://github.com/UB-Mannheim/tesseract/wiki
     echo   Or run: choco install tesseract
     echo   Then add to PATH: C:\Program Files\Tesseract-OCR
     echo.
-    set /p CHOICE="Continue without Tesseract? [y/N] "
-    if /i not "!CHOICE!"=="y" exit /b 1
+    pause
+    exit /b 1
 ) else (
     echo [PayPT] Found Tesseract OCR.
 )

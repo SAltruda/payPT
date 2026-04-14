@@ -44,20 +44,18 @@ fi
 info "Found Python $version ($PYTHON)"
 
 # ── Check Tesseract ───────────────────────────────────────────
+# Tesseract is a mandatory runtime dependency — PayPT exits on startup if missing.
 if command -v tesseract &>/dev/null; then
     tess_version=$(tesseract --version 2>&1 | head -1)
     info "Found $tess_version"
 else
-    warn "Tesseract OCR not found. OCR features will not work."
+    error "Tesseract OCR not found. PayPT requires Tesseract at launch."
     echo ""
-    echo "Install Tesseract:"
+    echo "Install Tesseract, then re-run this script:"
     echo "  macOS:  brew install tesseract"
     echo "  Linux:  sudo apt install tesseract-ocr"
     echo ""
-    read -rp "Continue without Tesseract? [y/N] " choice
-    if [[ ! "$choice" =~ ^[Yy]$ ]]; then
-        exit 1
-    fi
+    exit 1
 fi
 
 # ── Create virtual environment ────────────────────────────────

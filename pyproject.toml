@@ -53,6 +53,7 @@ include = ["paypt*", "src*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not ocr_integration'"
 markers = [
     "ocr_integration: requires Tesseract OCR installed on the system",
 ]
